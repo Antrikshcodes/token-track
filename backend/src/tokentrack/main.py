@@ -13,6 +13,7 @@ from tokentrack.database import database_ready, get_session
 from tokentrack.models import CostRate, Model, Provider, UsageEvent
 from tokentrack.ollama.router import ollama_monitor, router as ollama_router
 from tokentrack.integrations.router import router as providers_router
+from tokentrack.productivity.router import router as productivity_router
 from tokentrack.schemas import CostRateCreate, DeleteResult, UsageEventCreate, UsageEventPage, UsageEventRead
 from tokentrack.services import estimate_event_cost, event_public_id, ingest_event, rate_for_event
 
@@ -28,9 +29,10 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="TokenTrack API", version="0.3.0", lifespan=lifespan)
-app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"], allow_credentials=False, allow_methods=["GET", "POST", "DELETE"], allow_headers=["Content-Type"])
+app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"], allow_credentials=False, allow_methods=["GET", "POST", "PATCH", "DELETE"], allow_headers=["Content-Type"])
 app.include_router(ollama_router)
 app.include_router(providers_router)
+app.include_router(productivity_router)
 
 
 @app.get("/api/health", tags=["system"])
