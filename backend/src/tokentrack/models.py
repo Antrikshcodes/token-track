@@ -62,10 +62,16 @@ class Agent(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(120), nullable=False)
+    agent_identifier: Mapped[str | None] = mapped_column(String(160), unique=True)
     agent_type: Mapped[str] = mapped_column(String(60), nullable=False, default="unknown")
     provider_id: Mapped[int | None] = mapped_column(ForeignKey("providers.id", ondelete="SET NULL"))
+    description: Mapped[str | None] = mapped_column(String(1000))
     status: Mapped[str] = mapped_column(String(30), nullable=False, default="available")
+    first_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_active_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
+    provider: Mapped[Provider | None] = relationship(foreign_keys=[provider_id])
     events: Mapped[list[UsageEvent]] = relationship(back_populates="agent")
 
 
@@ -75,7 +81,9 @@ class Project(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(160), nullable=False)
+    project_identifier: Mapped[str | None] = mapped_column(String(180), unique=True)
     description: Mapped[str | None] = mapped_column(String(1000))
+    status: Mapped[str] = mapped_column(String(30), nullable=False, default="active")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
     events: Mapped[list[UsageEvent]] = relationship(back_populates="project")
@@ -85,19 +93,25 @@ class Session(Base):
     __tablename__ = "sessions"
     __table_args__ = (
         CheckConstraint("duration_seconds IS NULL OR duration_seconds >= 0", name="ck_sessions_duration_nonnegative"),
+        CheckConstraint("active_duration_seconds IS NULL OR active_duration_seconds >= 0", name="ck_sessions_active_duration_nonnegative"),
         CheckConstraint("ended_at IS NULL OR ended_at >= started_at", name="ck_sessions_ended_after_start"),
         Index("ix_sessions_started_at", "started_at"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    session_identifier: Mapped[str | None] = mapped_column(String(180), unique=True)
     session_name: Mapped[str | None] = mapped_column(String(180))
     provider_id: Mapped[int | None] = mapped_column(ForeignKey("providers.id", ondelete="SET NULL"))
     model_id: Mapped[int | None] = mapped_column(ForeignKey("models.id", ondelete="SET NULL"))
     agent_id: Mapped[int | None] = mapped_column(ForeignKey("agents.id", ondelete="SET NULL"))
     project_id: Mapped[int | None] = mapped_column(ForeignKey("projects.id", ondelete="SET NULL"))
+    status: Mapped[str] = mapped_column(String(30), nullable=False, default="active")
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    paused_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     duration_seconds: Mapped[int | None] = mapped_column(Integer)
+    active_duration_seconds: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    last_activity_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
     events: Mapped[list[UsageEvent]] = relationship(back_populates="session")
     provider: Mapped[Provider | None] = relationship(foreign_keys=[provider_id])
@@ -157,14 +171,23 @@ class ActivityEvent(Base):
     __table_args__ = (
         CheckConstraint("duration_seconds IS NULL OR duration_seconds >= 0", name="ck_activity_duration_nonnegative"),
         Index("ix_activity_session_occurred", "session_id", "occurred_at"),
+        Index("ix_activity_occurred_at", "occurred_at"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    session_id: Mapped[int] = mapped_column(ForeignKey("sessions.id", ondelete="CASCADE"), nullable=False)
+    session_id: Mapped[int | None] = mapped_column(ForeignKey("sessions.id", ondelete="SET NULL"))
+    agent_id: Mapped[int | None] = mapped_column(ForeignKey("agents.id", ondelete="SET NULL"))
+    project_id: Mapped[int | None] = mapped_column(ForeignKey("projects.id", ondelete="SET NULL"))
+    provider_id: Mapped[int | None] = mapped_column(ForeignKey("providers.id", ondelete="SET NULL"))
     event_type: Mapped[str] = mapped_column(String(60), nullable=False)
+    description: Mapped[str | None] = mapped_column(String(500))
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     duration_seconds: Mapped[int | None] = mapped_column(Integer)
     event_metadata: Mapped[dict] = mapped_column("metadata", JSON, nullable=False, default=dict)
+    session: Mapped[Session | None] = relationship(foreign_keys=[session_id])
+    agent: Mapped[Agent | None] = relationship(foreign_keys=[agent_id])
+    project: Mapped[Project | None] = relationship(foreign_keys=[project_id])
+    provider: Mapped[Provider | None] = relationship(foreign_keys=[provider_id])
 
 
 class CostRate(Base):
