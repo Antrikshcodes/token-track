@@ -5,7 +5,8 @@ TokenTrack uses a browser dashboard and a separately runnable Python service. Th
 ```text
 Next.js dashboard ── localhost HTTP ── FastAPI service ── SQLite
                                          ├── SQLAlchemy event and analytics services
-                                         └── Ollama integration (client, monitor, discovery, telemetry)
+                                         ├── Ollama integration (client, monitor, discovery, telemetry)
+                                         └── Cloud integrations (OpenAI, Anthropic, Gemini adapters)
 ```
 
 The repository keeps frontend and backend in sibling directories to allow independent tooling and releases. The API binds to loopback and accepts browser requests only from local dashboard origins. Alembic owns schema changes; application startup does not mutate the schema.

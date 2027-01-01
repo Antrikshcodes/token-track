@@ -40,3 +40,12 @@ Run `npm run lint`, `npm run build`, and `npm test` in `frontend/`. Run `pytest`
 - `GET /api/ollama/usage` — Ollama usage overview and per-model analytics
 - `GET /api/ollama/activity` — recent instrumented Ollama requests
 - `POST /api/ollama/generate` & `POST /api/ollama/chat` — instrumented local generation/chat proxy (supports `stream: true|false`)
+
+## Cloud Provider API endpoints
+
+- `GET /api/providers` — list OpenAI, Anthropic, and Google Gemini status, masked credentials, and collection counts
+- `POST /api/providers/{provider_id}/configure` — save or clear a provider API key in the local `0600` credential store
+- `POST /api/providers/{provider_id}/test` — test connectivity and credentials against the provider API
+- `GET /api/providers/{provider_id}/models` & `POST /api/providers/{provider_id}/sync` — list/sync provider models
+- `POST /api/providers/{provider_id}/invoke` — instrumented sync/streaming request proxy recording one deduplicated `UsageEvent`
+- `GET /api/analytics/unified` — cross-provider totals, cached tokens, average duration, provider comparison, and cost breakdown

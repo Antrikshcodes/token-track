@@ -56,3 +56,22 @@ In the dashboard, open **Providers** (or click the connection indicator in the t
 - **Disconnected**: Verify `ollama serve` is running on `127.0.0.1:11434` (`curl http://127.0.0.1:11434/api/version`).
 - **Timeout**: Increase `TOKENTRACK_OLLAMA_TIMEOUT_SECONDS` or `TOKENTRACK_OLLAMA_GENERATE_TIMEOUT_SECONDS` if large models take longer to load.
 - **No models shown**: Run `ollama list` to confirm models are pulled, then click **Sync models** or call `POST /api/ollama/sync`.
+
+## Cloud AI Providers (OpenAI, Anthropic, Google Gemini)
+
+Phase 4 adds adapters for OpenAI, Anthropic, and Google Gemini under `backend/src/tokentrack/integrations/`.
+
+### Credential configuration
+
+Set environment variables (`TOKENTRACK_OPENAI_API_KEY`, `TOKENTRACK_ANTHROPIC_API_KEY`, `TOKENTRACK_GEMINI_API_KEY`) or configure keys in the dashboard **Providers** view (saved locally with `0600` permissions). Raw keys are never returned by any API endpoint.
+
+### Supported telemetry
+
+- **OpenAI**: `/v1/models`, `/v1/chat/completions` (`stream_options.include_usage=true` when streaming), `/v1/responses`. Captures `input_tokens`/`prompt_tokens`, `output_tokens`/`completion_tokens`, `total_tokens`, `cached_tokens`, and `reasoning_tokens`.
+- **Anthropic**: `/v1/models`, `/v1/messages` (sync and SSE `message_start` + `message_delta`). Captures `input_tokens`, `output_tokens`, `cache_read_input_tokens` (mapped to `cached_tokens`), and `cache_creation_input_tokens` (preserved in metadata).
+- **Google Gemini**: `/v1beta/models`, `:generateContent`, `:streamGenerateContent?alt=sse`. Captures `promptTokenCount`, `candidatesTokenCount`, `totalTokenCount`, `cachedContentTokenCount`, and `thoughtsTokenCount`.
+
+### Observation boundaries
+
+- Cloud API keys only authorize requests made through those APIs; they do **not** expose consumer subscription usage (such as ChatGPT Plus/Pro or Claude.ai web sessions) or uninstrumented external tools.
+- TokenTrack records usage from requests routed through `/api/providers/{provider_id}/invoke` or explicitly ingested via `POST /api/usage/events`.

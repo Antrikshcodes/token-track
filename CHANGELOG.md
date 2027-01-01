@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Phase 4 — Cloud AI Provider Integrations
+- Added reusable provider adapter framework (`tokentrack.integrations.base`, `registry`, `collector`) normalizing cloud usage into `UsageEventCreate`.
+- Implemented **OpenAI** adapter (`/v1/models`, `/v1/chat/completions`, `/v1/responses`, sync & SSE `include_usage` streaming, cached & reasoning token tracking).
+- Implemented **Anthropic** adapter (`/v1/models`, `/v1/messages`, sync & SSE streaming, `cache_read_input_tokens` & `cache_creation_input_tokens` metadata).
+- Implemented **Google Gemini** adapter (`/v1beta/models`, `:generateContent`, `:streamGenerateContent?alt=sse`, `cachedContentTokenCount` & `thoughtsTokenCount`).
+- Added `CredentialManager` supporting environment variables and a `0600` local credential store with strict key masking and zero secret exposure in API responses.
+- Added `/api/providers/*` endpoints and `/api/analytics/unified` for cross-provider totals, cached token analytics, average duration, and explicit cost breakdowns.
+- Extended the dashboard `Providers` view with `ProvidersHub` (unified analytics, provider comparison, and OpenAI/Anthropic/Gemini connection & credential panels).
+- Added mocked backend and frontend integration test suites for all three cloud providers.
+
 ### Phase 3 — Ollama Integration
 - Added local Ollama HTTP client (`tokentrack.ollama.client`) with configurable host/port (`127.0.0.1:11434` default), timeouts, and offline/error state handling.
 - Added `OllamaConnectionMonitor` with health-check caching, automatic offline-to-online recovery detection, and FastAPI lifespan background monitoring.

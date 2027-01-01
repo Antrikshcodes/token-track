@@ -1,8 +1,7 @@
 # Security
 
 - The API defaults to loopback (`127.0.0.1`) and only permits browser requests from the local dashboard origins.
-- The initial API exposes a read-only health endpoint.
 - Keep real `.env` files, SQLite databases, logs, and local virtual environments out of version control; `.gitignore` covers these paths and file types.
 - `.env.example` contains placeholders only.
-- Provider secrets are not accepted or stored by this foundation. macOS Keychain integration is planned with provider credential support.
-- Local usage is not collected in Phase 1.
+- Cloud provider API keys (OpenAI, Anthropic, Google Gemini) can be supplied via `TOKENTRACK_*_API_KEY` environment variables or stored locally in `~/.config/tokentrack/credentials.json` (created with `0600` file permissions).
+- Raw API keys are **never** returned by API endpoints, **never** logged, and **never** sent to the frontend—only masked previews (e.g. `sk-p••••••••1234`) and configuration status are exposed.
