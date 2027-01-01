@@ -57,3 +57,10 @@ Run `npm run lint`, `npm run build`, and `npm test` in `frontend/`. Run `pytest`
 - `GET /api/sessions`, `POST /api/sessions/start`, `POST /api/sessions/{id}/pause`, `POST /api/sessions/{id}/resume`, `POST /api/sessions/{id}/end`, `GET /api/analytics/sessions`
 - `GET /api/activity` — paginated chronological activity feed with project/agent/provider/session/type filters
 - `GET /api/analytics/time` — observed active vs elapsed durations, hourly/daily distribution, and project/agent comparisons
+
+## Phase 6 Universal Capture endpoints
+
+- `POST /api/usage/events/batch` — batch event ingestion (used by `tokentrack-sdk`)
+- `GET /api/integrations` — central universal capture integration registry
+- `POST /api/imports/preview`, `POST /api/imports/commit`, `GET /api/imports/history` — JSON/JSONL/CSV import pipeline
+- `POST /v1/chat/completions`, `GET /v1/models` — OpenAI-compatible local proxy (see [PROXY.md](PROXY.md))

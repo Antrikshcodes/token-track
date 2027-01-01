@@ -6,7 +6,7 @@ TokenTrack is a local-first dashboard for understanding AI usage across local an
 
 ## Current status
 
-Phase 1 established the application shell. Phase 2 added the SQLite schema, Alembic migrations, universal usage event validation and ingestion, deduplication, analytics, configurable costs, and a dashboard API client. Phase 3 added local **Ollama integration**. Phase 4 added **multi-provider cloud AI integrations** (OpenAI, Anthropic, and Google Gemini). Phase 5 adds **AI Agent, Project, Session, Activity Timeline, and Time Intelligence** tracking to connect AI consumption with developer workflows. With a fresh database and no events, the dashboard reports zero activity and shows empty states.
+Phase 1 established the application shell. Phase 2 added the SQLite schema, Alembic migrations, universal usage event validation and ingestion, deduplication, analytics, configurable costs, and a dashboard API client. Phase 3 added local **Ollama integration**. Phase 4 added **multi-provider cloud AI integrations** (OpenAI, Anthropic, and Google Gemini). Phase 5 added **AI Agent, Project, Session, Activity Timeline, and Time Intelligence** tracking. Phase 6 adds **Universal Capture & Developer Tool Integrations**: an official Python SDK (`tokentrack-sdk`), `tokentrack` CLI, OpenAI-compatible local proxy (`/v1/chat/completions`), structured JSON/JSONL/CSV imports, and an Integrations dashboard. With a fresh database and no events, the dashboard reports zero activity and shows empty states.
 
 ## Development
 

@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Phase 6 — Universal Capture & Developer Tool Integrations
+- Added official Python SDK (`sdk/tokentrack_sdk`) with single-event and batch submission, project resolution, idempotency, and bounded retries.
+- Added `tokentrack` CLI (`status`, `usage`, `providers`, `agents`, `projects`, `sessions`, `doctor`, `import`) with `--json` output and safe diagnostics.
+- Added OpenAI-compatible local proxy (`/v1/chat/completions`, `/v1/models`) with streaming telemetry, attribution headers, payload size limits, and upstream SSRF host allowlisting.
+- Added JSON/JSONL/CSV import preview, validation, deduplication, and commit endpoints (`/api/imports/*`), labeling all imported records as `imported`.
+- Added central integration registry (`/api/integrations`) and batch ingestion (`/api/usage/events/batch`).
+- Added **Integrations** dashboard view with integration cards, SDK/CLI/Proxy snippets, import management UI, and import history.
+- Added documentation in `docs/SDK.md`, `docs/CLI.md`, `docs/PROXY.md`, and `docs/IMPORTS.md`.
+
 ### Phase 5 — AI Agent & Time Intelligence
 - Extended `agents`, `projects`, `sessions`, and `activity_events` in Alembic migration `0003_agent_time_intelligence`.
 - Added agent registry CRUD and per-agent token, request, model, project, and cost analytics (`/api/agents`, `/api/analytics/agents`).
