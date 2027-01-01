@@ -3,15 +3,16 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { formatTokens, loadDashboard, loadOllamaStatus, type DashboardData, type OllamaStatus } from "@/lib/api";
+import {
+  Activity, ArrowDownLeft, ArrowUpRight, Bell, Bot, Boxes, BriefcaseBusiness, ChevronDown,
+  CircleDollarSign, Command, Cpu, Download, Gauge, LayoutDashboard, Menu, MonitorCog, PanelsTopLeft, type LucideIcon,
+  Radio, Settings2, Timer, Workflow, X,
+} from "lucide-react";
+import { formatTokens, loadDashboard, loadNotifications, loadOllamaStatus, type DashboardData, type OllamaStatus } from "@/lib/api";
 import { ProvidersHub } from "@/components/ProvidersHub";
 import { AgentsView, ProjectsView, SessionsView, TimeAndActivityView } from "@/components/ProductivityViews";
 import { IntegrationsView } from "@/components/IntegrationsView";
-import {
-  Activity, ArrowDownLeft, ArrowUpRight, Bot, Boxes, BriefcaseBusiness, ChevronDown,
-  CircleDollarSign, Command, Cpu, Gauge, LayoutDashboard, Menu, MonitorCog, PanelsTopLeft, type LucideIcon,
-  Radio, Settings2, Sparkles, Timer, Workflow, X,
-} from "lucide-react";
+import { AnalyticsView, BudgetsView, NotificationsView, ReportsExportView, SettingsView } from "@/components/Phase7Views";
 
 const primary = [
   { label: "Overview", icon: LayoutDashboard }, { label: "Analytics", icon: Activity },
@@ -20,8 +21,8 @@ const primary = [
 ];
 const workspace = [
   { label: "Time Intelligence", icon: Timer }, { label: "Projects", icon: BriefcaseBusiness },
-  { label: "Costs", icon: CircleDollarSign }, { label: "Integrations", icon: Boxes },
-  { label: "Flex Studio", icon: Sparkles },
+  { label: "Budgets", icon: CircleDollarSign }, { label: "Reports", icon: Download },
+  { label: "Notifications", icon: Bell }, { label: "Integrations", icon: Boxes },
 ];
 const periods = ["Today", "7 days", "30 days", "90 days", "All time"];
 const chartColors = ["#a78bfa", "#55d6be", "#c5c7cc", "#7183b6", "#c79272"];
@@ -80,6 +81,7 @@ export default function Home() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [ollamaStatus, setOllamaStatus] = useState<OllamaStatus | null>(null);
   const [cloudCount, setCloudCount] = useState(0);
+  const [unreadAlerts, setUnreadAlerts] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [retryKey, setRetryKey] = useState(0);
@@ -88,6 +90,7 @@ export default function Home() {
   useEffect(() => {
     let current = true;
     loadOllamaStatus(false).then((status) => { if (current) setOllamaStatus(status); }).catch(() => { /* handled in Providers panel */ });
+    loadNotifications(false).then((res) => { if (current) setUnreadAlerts(res.unread_count); }).catch(() => {});
     return () => { current = false; };
   }, []);
   useEffect(() => {
@@ -108,7 +111,7 @@ export default function Home() {
     {mobileOpen && <button className="scrim" aria-label="Close navigation" onClick={() => setMobileOpen(false)} />}
     <div className={`sidebar-wrap ${mobileOpen ? "open" : ""}`}><Sidebar active={active} setActive={setActive} close={() => setMobileOpen(false)} ollamaStatus={ollamaStatus} cloudCount={cloudCount}/></div>
     <main className="main-area">
-      <header className="topbar"><div className="crumb"><button className="mobile-menu" onClick={() => setMobileOpen(true)} aria-label="Open navigation"><Menu size={19}/></button><span>Workspace</span><span className="slash">/</span><b>{active}</b></div><div className="top-actions"><button className="connection" style={{ background: "none", border: 0, padding: 0 }} onClick={() => setActive("Providers")}><span className={`status-dot ${ollamaStatus?.status === "connected" ? "connected" : ollamaStatus?.status === "error" ? "error" : ""}`}/>{ollamaStatus?.status === "connected" ? "Ollama connected" : ollamaStatus?.status === "error" ? "Local error" : "Collector offline"}</button><button className="icon-button" aria-label="Open settings" onClick={() => setActive("Settings")}><MonitorCog size={17}/></button></div></header>
+      <header className="topbar"><div className="crumb"><button className="mobile-menu" onClick={() => setMobileOpen(true)} aria-label="Open navigation"><Menu size={19}/></button><span>Workspace</span><span className="slash">/</span><b>{active}</b></div><div className="top-actions"><button className="icon-button" aria-label="Open notifications" onClick={() => setActive("Notifications")}><Bell size={16}/>{unreadAlerts > 0 && <span className="nav-count" style={{ marginLeft: 4 }}>{unreadAlerts}</span>}</button><button className="connection" style={{ background: "none", border: 0, padding: 0 }} onClick={() => setActive("Providers")}><span className={`status-dot ${ollamaStatus?.status === "connected" ? "connected" : ollamaStatus?.status === "error" ? "error" : ""}`}/>{ollamaStatus?.status === "connected" ? "Ollama connected" : ollamaStatus?.status === "error" ? "Local error" : "Collector offline"}</button><button className="icon-button" aria-label="Open settings" onClick={() => setActive("Settings")}><MonitorCog size={17}/></button></div></header>
       <div className="content">
         <div className="page-heading"><div><div className="eyebrow">YOUR AI, IN PERSPECTIVE</div><h1>{overview ? "Overview" : active}</h1><p>{overview ? "A clear view of your AI activity, all in one place." : `Your ${active.toLowerCase()} intelligence, gathered in one place.`}</p></div><div className="period-select" role="group" aria-label="Reporting period">{periods.map((item) => <button key={item} className={period === item ? "active" : ""} onClick={() => setPeriod(item)}>{item}</button>)}</div></div>
         {overview ? <>
@@ -124,6 +127,11 @@ export default function Home() {
           : active === "Projects" ? <ProjectsView />
           : active === "Sessions" ? <SessionsView />
           : active === "Time Intelligence" ? <TimeAndActivityView period={period} />
+          : active === "Analytics" ? <AnalyticsView />
+          : active === "Budgets" ? <BudgetsView />
+          : active === "Notifications" ? <NotificationsView onUnreadChange={setUnreadAlerts} />
+          : active === "Reports" ? <ReportsExportView />
+          : active === "Settings" ? <SettingsView />
           : active === "Integrations" ? <IntegrationsView />
           : <section className="page-empty card"><div className="page-empty-icon"><PanelsTopLeft size={21}/></div><h2>{active} is ready for your data</h2><p>This view will populate from the local TokenTrack database as integrations and tracking features are connected.</p><button className="primary-button" onClick={() => setActive("Overview")}>Back to overview</button></section>}
         <footer><span>TOKENTRACK <i>·</i> LOCAL-FIRST AI INTELLIGENCE</span><span>LOCAL DATABASE: <b>{loading ? "SYNCING" : error ? "UNAVAILABLE" : `${formatTokens(data?.overview.event_count ?? 0)} EVENTS`}</b></span></footer>

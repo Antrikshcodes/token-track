@@ -338,6 +338,105 @@ export type ImportHistoryItem = {
   invalid_count?: number;
 };
 
+export type AdvancedAnalyticsData = {
+  range: { preset: string; start_at: string | null; end_at: string | null };
+  summary: Overview & {
+    average_tokens_per_request: number;
+    verified_costs: CostAmount[];
+    estimated_costs: CostAmount[];
+    priced_events: number;
+    unpriced_events: number;
+    pricing_coverage_pct: number | null;
+  };
+  growth: {
+    token_growth_pct: number | null;
+    request_growth_pct: number | null;
+    cost_growth_pct: number | null;
+  };
+  providers: ProviderUsage[];
+  models: ModelUsage[];
+  most_frequent_models: ModelUsage[];
+  highest_cost_models: {
+    model_id: number;
+    model: string;
+    provider: string;
+    currency: string;
+    total_cost: string;
+    average_cost_per_request: string;
+    request_count: number;
+    total_tokens: number;
+  }[];
+  trends: {
+    daily: TimeBucket[];
+    weekly: TimeBucket[];
+    monthly: TimeBucket[];
+    hourly: { hour: number; requests: number; tokens: number }[];
+    daily_costs: { period: string; currency: string; amount: string }[];
+  };
+};
+
+export type BudgetItem = {
+  id: number;
+  name: string;
+  amount: string;
+  currency: string;
+  period: "daily" | "weekly" | "monthly" | "custom";
+  start_date: string | null;
+  end_date: string | null;
+  provider_name: string | null;
+  project_name: string | null;
+  model_name: string | null;
+  agent_name: string | null;
+  enabled: boolean;
+  current_spending: string;
+  remaining_budget: string;
+  percentage_consumed: number;
+  projected_spending: string | null;
+  is_projection_estimated: boolean;
+  total_events: number;
+  priced_events: number;
+  unpriced_events: number;
+  incomplete_cost_coverage: boolean;
+};
+
+export type NotificationItem = {
+  id: number;
+  alert_type: string;
+  severity: "info" | "warning" | "critical";
+  title: string;
+  message: string;
+  is_read: boolean;
+  is_dismissed: boolean;
+  created_at: string;
+};
+
+export type UserPreferences = {
+  general: {
+    display_name: string;
+    currency: string;
+    timezone: string;
+    date_format: string;
+    number_format: string;
+  };
+  usage_pricing: {
+    default_currency: string;
+    cost_calculation_mode: string;
+    unknown_pricing_display: string;
+  };
+  privacy: { retention_days: number };
+  notifications: {
+    budget_thresholds: number[];
+    unusual_usage_alerts: boolean;
+    provider_error_notifications: boolean;
+    missing_pricing_alerts: boolean;
+  };
+  dashboard: {
+    default_date_range: string;
+    visible_widgets: string[];
+    chart_presentation: string;
+  };
+};
+
 const apiBase = (process.env.NEXT_PUBLIC_TOKENTRACK_API_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
 
 export function dateRangeFor(period: string, now = new Date()): { start_at?: string; end_at?: string } {
@@ -586,4 +685,93 @@ export async function commitUsageImport(payload: {
 
 export async function loadImportHistory(): Promise<ImportHistoryItem[]> {
   return requestJson<ImportHistoryItem[]>("/api/imports/history");
+}
+
+export async function loadAdvancedAnalytics(params: {
+  preset?: string;
+  start_at?: string;
+  end_at?: string;
+}): Promise<AdvancedAnalyticsData> {
+  const qs = new URLSearchParams();
+  if (params.preset) qs.set("preset", params.preset);
+  if (params.start_at) qs.set("start_at", params.start_at);
+  if (params.end_at) qs.set("end_at", params.end_at);
+  const suffix = qs.toString() ? `?${qs.toString()}` : "";
+  return requestJson<AdvancedAnalyticsData>(`/api/analytics/advanced${suffix}`);
+}
+
+export async function loadBudgets(): Promise<BudgetItem[]> {
+  return requestJson<BudgetItem[]>("/api/budgets");
+}
+
+export async function createBudget(payload: {
+  name: string;
+  amount: number;
+  currency: string;
+  period: "daily" | "weekly" | "monthly" | "custom";
+}): Promise<BudgetItem> {
+  return requestJson<BudgetItem>("/api/budgets", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function toggleBudget(budgetId: number, enabled: boolean): Promise<BudgetItem> {
+  return requestJson<BudgetItem>(`/api/budgets/${budgetId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ enabled }),
+  });
+}
+
+export async function deleteBudget(budgetId: number): Promise<void> {
+  await requestJson(`/api/budgets/${budgetId}`, { method: "DELETE" });
+}
+
+export async function loadNotifications(evaluate = true): Promise<{ items: NotificationItem[]; unread_count: number }> {
+  return requestJson<{ items: NotificationItem[]; unread_count: number }>(`/api/notifications?evaluate=${evaluate}`);
+}
+
+export async function updateNotification(
+  id: number,
+  payload: { is_read?: boolean; is_dismissed?: boolean }
+): Promise<NotificationItem> {
+  return requestJson<NotificationItem>(`/api/notifications/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function buildExportUrl(params: {
+  dataset: string;
+  format: "csv" | "json";
+  provider?: string;
+  accuracy_status?: string;
+}): string {
+  const qs = new URLSearchParams({ format: params.format });
+  if (params.provider) qs.set("provider", params.provider);
+  if (params.accuracy_status) qs.set("accuracy_status", params.accuracy_status);
+  return `${apiBase}/api/exports/${params.dataset}?${qs.toString()}`;
+}
+
+export async function loadSettings(): Promise<UserPreferences> {
+  return requestJson<UserPreferences>("/api/settings");
+}
+
+export async function updateSettings(payload: Partial<UserPreferences>): Promise<UserPreferences> {
+  return requestJson<UserPreferences>("/api/settings", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function clearUsageData(confirm: boolean): Promise<{ usage_events_deleted: number; activity_events_deleted: number }> {
+  return requestJson<{ usage_events_deleted: number; activity_events_deleted: number }>("/api/settings/clear-usage", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ confirm }),
+  });
 }
