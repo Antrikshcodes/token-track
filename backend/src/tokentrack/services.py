@@ -58,7 +58,12 @@ def ingest_event(db: DbSession, payload: UsageEventCreate) -> tuple[UsageEvent, 
                 raise
     agent = None
     if payload.agent:
-        agent = db.scalar(select(Agent).where(Agent.name == payload.agent, Agent.agent_type == "unknown"))
+        agent = db.scalar(
+            select(Agent)
+            .where(Agent.name == payload.agent)
+            .order_by((Agent.provider_id == provider.id).desc(), Agent.id.asc())
+            .limit(1)
+        )
         if agent is None:
             agent = Agent(name=payload.agent, agent_type="unknown", provider_id=provider.id)
             db.add(agent)
@@ -68,7 +73,7 @@ def ingest_event(db: DbSession, payload: UsageEventCreate) -> tuple[UsageEvent, 
                 db.rollback()
                 provider = db.scalar(select(Provider).where(Provider.name == payload.provider))
                 model = db.scalar(select(Model).where(Model.provider_id == provider.id, Model.model_identifier == payload.model)) if provider else None
-                agent = db.scalar(select(Agent).where(Agent.name == payload.agent, Agent.agent_type == "unknown"))
+                agent = db.scalar(select(Agent).where(Agent.name == payload.agent))
                 if provider is None or model is None or agent is None:
                     raise
 
