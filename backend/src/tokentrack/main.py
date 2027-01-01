@@ -12,6 +12,7 @@ from tokentrack.config import settings
 from tokentrack.database import database_ready, get_session
 from tokentrack.models import CostRate, Model, Provider, UsageEvent
 from tokentrack.ollama.router import ollama_monitor, router as ollama_router
+from tokentrack.integrations.router import router as providers_router
 from tokentrack.schemas import CostRateCreate, DeleteResult, UsageEventCreate, UsageEventPage, UsageEventRead
 from tokentrack.services import estimate_event_cost, event_public_id, ingest_event, rate_for_event
 
@@ -29,6 +30,7 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(title="TokenTrack API", version="0.3.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"], allow_credentials=False, allow_methods=["GET", "POST", "DELETE"], allow_headers=["Content-Type"])
 app.include_router(ollama_router)
+app.include_router(providers_router)
 
 
 @app.get("/api/health", tags=["system"])
@@ -209,3 +211,8 @@ def analytics_projects(start_at: datetime | None = None, end_at: datetime | None
 @app.get("/api/analytics/costs", tags=["analytics", "costs"])
 def analytics_costs(start_at: datetime | None = None, end_at: datetime | None = None, db: DbSession = Depends(get_session)):
     return analytics.costs(db, *_analytics_dates(start_at, end_at))
+
+
+@app.get("/api/analytics/unified", tags=["analytics"])
+def analytics_unified(start_at: datetime | None = None, end_at: datetime | None = None, db: DbSession = Depends(get_session)):
+    return analytics.unified_summary(db, *_analytics_dates(start_at, end_at))
