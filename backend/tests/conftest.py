@@ -4,6 +4,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from tokentrack.config import settings
 from tokentrack.database import Base, get_session
 from tokentrack import models  # noqa: F401
 from tokentrack.main import app
@@ -24,7 +25,9 @@ def db_session():
 
 
 @pytest.fixture
-def client(db_session):
+def client(db_session, monkeypatch):
+    monkeypatch.setattr(settings, "ollama_monitor_enabled", False)
+
     def override_session():
         yield db_session
 

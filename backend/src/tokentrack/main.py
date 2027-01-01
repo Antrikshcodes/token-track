@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
 from fastapi import Depends, FastAPI, HTTPException, Query, status
@@ -7,13 +8,27 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session as DbSession, joinedload
 
 from tokentrack import analytics
+from tokentrack.config import settings
 from tokentrack.database import database_ready, get_session
 from tokentrack.models import CostRate, Model, Provider, UsageEvent
+from tokentrack.ollama.router import ollama_monitor, router as ollama_router
 from tokentrack.schemas import CostRateCreate, DeleteResult, UsageEventCreate, UsageEventPage, UsageEventRead
 from tokentrack.services import estimate_event_cost, event_public_id, ingest_event, rate_for_event
 
-app = FastAPI(title="TokenTrack API", version="0.2.0")
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    if settings.ollama_monitor_enabled:
+        ollama_monitor.start()
+    try:
+        yield
+    finally:
+        ollama_monitor.stop()
+
+
+app = FastAPI(title="TokenTrack API", version="0.3.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"], allow_credentials=False, allow_methods=["GET", "POST", "DELETE"], allow_headers=["Content-Type"])
+app.include_router(ollama_router)
 
 
 @app.get("/api/health", tags=["system"])
