@@ -1,0 +1,181 @@
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from decimal import Decimal
+
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, JSON, Numeric, String, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from tokentrack.database import Base
+
+
+def utc_now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class Provider(Base):
+    __tablename__ = "providers"
+    __table_args__ = (UniqueConstraint("name", name="uq_providers_name"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    provider_type: Mapped[str] = mapped_column(String(60), nullable=False, default="unknown")
+    status: Mapped[str] = mapped_column(String(30), nullable=False, default="available")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
+    models: Mapped[list[Model]] = relationship(back_populates="provider", cascade="all, delete-orphan")
+    events: Mapped[list[UsageEvent]] = relationship(back_populates="provider")
+    cost_rates: Mapped[list[CostRate]] = relationship(back_populates="provider")
+
+
+class Model(Base):
+    __tablename__ = "models"
+    __table_args__ = (
+        UniqueConstraint("provider_id", "model_identifier", name="uq_models_provider_identifier"),
+        Index("ix_models_provider_name", "provider_id", "model_name"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    provider_id: Mapped[int] = mapped_column(ForeignKey("providers.id", ondelete="CASCADE"), nullable=False)
+    model_name: Mapped[str] = mapped_column(String(180), nullable=False)
+    model_identifier: Mapped[str] = mapped_column(String(240), nullable=False)
+    model_type: Mapped[str] = mapped_column(String(60), nullable=False, default="unknown")
+    is_local: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    provider: Mapped[Provider] = relationship(back_populates="models")
+    events: Mapped[list[UsageEvent]] = relationship(back_populates="model")
+    cost_rates: Mapped[list[CostRate]] = relationship(back_populates="model")
+
+
+class Agent(Base):
+    __tablename__ = "agents"
+    __table_args__ = (UniqueConstraint("name", "agent_type", name="uq_agents_name_type"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    agent_type: Mapped[str] = mapped_column(String(60), nullable=False, default="unknown")
+    provider_id: Mapped[int | None] = mapped_column(ForeignKey("providers.id", ondelete="SET NULL"))
+    status: Mapped[str] = mapped_column(String(30), nullable=False, default="available")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    events: Mapped[list[UsageEvent]] = relationship(back_populates="agent")
+
+
+class Project(Base):
+    __tablename__ = "projects"
+    __table_args__ = (UniqueConstraint("name", name="uq_projects_name"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    description: Mapped[str | None] = mapped_column(String(1000))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
+    events: Mapped[list[UsageEvent]] = relationship(back_populates="project")
+
+
+class Session(Base):
+    __tablename__ = "sessions"
+    __table_args__ = (
+        CheckConstraint("duration_seconds IS NULL OR duration_seconds >= 0", name="ck_sessions_duration_nonnegative"),
+        CheckConstraint("ended_at IS NULL OR ended_at >= started_at", name="ck_sessions_ended_after_start"),
+        Index("ix_sessions_started_at", "started_at"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    session_name: Mapped[str | None] = mapped_column(String(180))
+    provider_id: Mapped[int | None] = mapped_column(ForeignKey("providers.id", ondelete="SET NULL"))
+    model_id: Mapped[int | None] = mapped_column(ForeignKey("models.id", ondelete="SET NULL"))
+    agent_id: Mapped[int | None] = mapped_column(ForeignKey("agents.id", ondelete="SET NULL"))
+    project_id: Mapped[int | None] = mapped_column(ForeignKey("projects.id", ondelete="SET NULL"))
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    duration_seconds: Mapped[int | None] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    events: Mapped[list[UsageEvent]] = relationship(back_populates="session")
+    provider: Mapped[Provider | None] = relationship(foreign_keys=[provider_id])
+    model: Mapped[Model | None] = relationship(foreign_keys=[model_id])
+    agent: Mapped[Agent | None] = relationship(foreign_keys=[agent_id])
+    project: Mapped[Project | None] = relationship(foreign_keys=[project_id])
+
+
+class UsageEvent(Base):
+    __tablename__ = "usage_events"
+    __table_args__ = (
+        UniqueConstraint("dedupe_key", name="uq_usage_events_dedupe_key"),
+        UniqueConstraint("provider_id", "external_event_id", name="uq_usage_events_provider_external_id"),
+        CheckConstraint("input_tokens IS NULL OR input_tokens >= 0", name="ck_usage_input_nonnegative"),
+        CheckConstraint("output_tokens IS NULL OR output_tokens >= 0", name="ck_usage_output_nonnegative"),
+        CheckConstraint("cached_tokens IS NULL OR cached_tokens >= 0", name="ck_usage_cached_nonnegative"),
+        CheckConstraint("reasoning_tokens IS NULL OR reasoning_tokens >= 0", name="ck_usage_reasoning_nonnegative"),
+        CheckConstraint("total_tokens IS NULL OR total_tokens >= 0", name="ck_usage_total_nonnegative"),
+        CheckConstraint("inference_duration_ms IS NULL OR inference_duration_ms >= 0", name="ck_usage_inference_nonnegative"),
+        CheckConstraint("completed_at IS NULL OR completed_at >= started_at", name="ck_usage_completed_after_start"),
+        Index("ix_usage_events_started_at", "started_at"),
+        Index("ix_usage_events_provider_started", "provider_id", "started_at"),
+        Index("ix_usage_events_model_started", "model_id", "started_at"),
+        Index("ix_usage_events_project_started", "project_id", "started_at"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    external_event_id: Mapped[str | None] = mapped_column(String(240))
+    dedupe_key: Mapped[str] = mapped_column(String(64), nullable=False)
+    provider_id: Mapped[int] = mapped_column(ForeignKey("providers.id", ondelete="RESTRICT"), nullable=False)
+    model_id: Mapped[int] = mapped_column(ForeignKey("models.id", ondelete="RESTRICT"), nullable=False)
+    agent_id: Mapped[int | None] = mapped_column(ForeignKey("agents.id", ondelete="SET NULL"))
+    project_id: Mapped[int | None] = mapped_column(ForeignKey("projects.id", ondelete="SET NULL"))
+    session_id: Mapped[int | None] = mapped_column(ForeignKey("sessions.id", ondelete="SET NULL"))
+    input_tokens: Mapped[int | None] = mapped_column(Integer)
+    output_tokens: Mapped[int | None] = mapped_column(Integer)
+    cached_tokens: Mapped[int | None] = mapped_column(Integer)
+    reasoning_tokens: Mapped[int | None] = mapped_column(Integer)
+    total_tokens: Mapped[int | None] = mapped_column(Integer)
+    inference_duration_ms: Mapped[int | None] = mapped_column(Integer)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    tracking_source: Mapped[str] = mapped_column(String(60), nullable=False)
+    accuracy_status: Mapped[str] = mapped_column(String(30), nullable=False)
+    event_metadata: Mapped[dict] = mapped_column("metadata", JSON, nullable=False, default=dict)
+    session: Mapped[Session] = relationship()
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    provider: Mapped[Provider] = relationship(back_populates="events")
+    model: Mapped[Model] = relationship(back_populates="events")
+    agent: Mapped[Agent | None] = relationship(back_populates="events")
+    project: Mapped[Project | None] = relationship(back_populates="events")
+    session: Mapped[Session | None] = relationship(back_populates="events")
+
+
+class ActivityEvent(Base):
+    __tablename__ = "activity_events"
+    __table_args__ = (
+        CheckConstraint("duration_seconds IS NULL OR duration_seconds >= 0", name="ck_activity_duration_nonnegative"),
+        Index("ix_activity_session_occurred", "session_id", "occurred_at"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    session_id: Mapped[int] = mapped_column(ForeignKey("sessions.id", ondelete="CASCADE"), nullable=False)
+    event_type: Mapped[str] = mapped_column(String(60), nullable=False)
+    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    duration_seconds: Mapped[int | None] = mapped_column(Integer)
+    event_metadata: Mapped[dict] = mapped_column("metadata", JSON, nullable=False, default=dict)
+
+
+class CostRate(Base):
+    __tablename__ = "cost_rates"
+    __table_args__ = (
+        CheckConstraint("effective_until IS NULL OR effective_until > effective_from", name="ck_cost_rate_valid_period"),
+        CheckConstraint("input_price_per_million >= 0", name="ck_cost_input_nonnegative"),
+        CheckConstraint("output_price_per_million >= 0", name="ck_cost_output_nonnegative"),
+        CheckConstraint("cached_input_price_per_million IS NULL OR cached_input_price_per_million >= 0", name="ck_cost_cached_nonnegative"),
+        Index("ix_cost_rates_model_effective", "model_id", "effective_from", "effective_until"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    provider_id: Mapped[int] = mapped_column(ForeignKey("providers.id", ondelete="CASCADE"), nullable=False)
+    model_id: Mapped[int | None] = mapped_column(ForeignKey("models.id", ondelete="CASCADE"))
+    input_price_per_million: Mapped[Decimal] = mapped_column(Numeric(14, 8), nullable=False)
+    output_price_per_million: Mapped[Decimal] = mapped_column(Numeric(14, 8), nullable=False)
+    cached_input_price_per_million: Mapped[Decimal | None] = mapped_column(Numeric(14, 8))
+    currency: Mapped[str] = mapped_column(String(3), nullable=False, default="USD")
+    effective_from: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    effective_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    provider: Mapped[Provider] = relationship(back_populates="cost_rates")
+    model: Mapped[Model | None] = relationship(back_populates="cost_rates")
