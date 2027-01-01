@@ -4,9 +4,9 @@
 
 TokenTrack is a local-first dashboard for understanding AI usage across local and cloud tools. The browser app is designed to pair with an independent Python service and a local SQLite database. Usage is only shown when a supported integration supplies it; estimates and imported data will be identified separately.
 
-## Phase 1 status
+## Current status
 
-The initial foundation includes a responsive dashboard shell, navigation, a dark visual system, a FastAPI health endpoint, and a SQLite/SQLAlchemy connection setup. The dashboard currently shows an honest empty state because no collection integrations or usage records have been configured yet.
+Phase 1 established the application shell. Phase 2 adds the SQLite schema, Alembic migrations, universal usage event validation and ingestion, deduplication, analytics, configurable costs, and a dashboard API client. With a fresh database and no events, the dashboard reports zero activity and shows empty chart states.
 
 ## Development
 
@@ -28,7 +28,13 @@ pip install -e '.[dev]'
 uvicorn tokentrack.main:app --reload
 ```
 
+Before using event endpoints, run `alembic upgrade head` from `backend/`.
+
+Run checks with `pytest` in `backend/` and `npm test` in `frontend/`.
+
 The frontend runs at `http://localhost:3000`; the backend health endpoint is `http://127.0.0.1:8000/api/health`.
+
+See [docs/DATABASE.md](docs/DATABASE.md) for the schema and migration process, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for event and deduplication semantics, and [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for API examples.
 
 ## Project structure
 

@@ -2,4 +2,10 @@
 
 SQLite is the local database. The API reads `TOKENTRACK_DATABASE_URL`; the default is `sqlite:///./tokentrack.db` relative to the service working directory. SQLite is created on first connection and remains ignored by Git.
 
-The SQLAlchemy engine and session dependency are in `backend/src/tokentrack/database.py`. Phase 1 only verifies connectivity. Schema models, foreign keys, indexes, and Alembic migrations will be introduced with the tracking engine in Phase 2.
+The SQLAlchemy engine and session dependency are in `backend/src/tokentrack/database.py`. The initial migration creates `providers`, `models`, `agents`, `projects`, `sessions`, `usage_events`, `activity_events`, and `cost_rates`. Foreign keys use `RESTRICT` for provider/model rows referenced by usage and `SET NULL` for optional attribution. Query indexes cover event time and provider/model/project dimensions.
+
+## Migration workflow
+
+From `backend/`, use `alembic upgrade head` to create or advance the schema, `alembic current` to inspect its version, and `alembic downgrade -1` to reverse the latest revision. Migrations do not run on API startup. Back up a real local database before schema changes. The initial migration downgrade removes its schema and is intended for a database created by that migration with no user data to preserve.
+
+Token counts a source cannot provide remain `NULL`. Total tokens are derived from input plus output only when both are known. Cached and reasoning values remain separate subsets. See [ARCHITECTURE.md](ARCHITECTURE.md) for event and calculation details.
