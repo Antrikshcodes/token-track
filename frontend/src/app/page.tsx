@@ -6,6 +6,7 @@ import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContaine
 import { formatTokens, loadDashboard, loadOllamaStatus, type DashboardData, type OllamaStatus } from "@/lib/api";
 import { ProvidersHub } from "@/components/ProvidersHub";
 import { AgentsView, ProjectsView, SessionsView, TimeAndActivityView } from "@/components/ProductivityViews";
+import { IntegrationsView } from "@/components/IntegrationsView";
 import {
   Activity, ArrowDownLeft, ArrowUpRight, Bot, Boxes, BriefcaseBusiness, ChevronDown,
   CircleDollarSign, Command, Cpu, Gauge, LayoutDashboard, Menu, MonitorCog, PanelsTopLeft, type LucideIcon,
@@ -19,7 +20,8 @@ const primary = [
 ];
 const workspace = [
   { label: "Time Intelligence", icon: Timer }, { label: "Projects", icon: BriefcaseBusiness },
-  { label: "Costs", icon: CircleDollarSign }, { label: "Flex Studio", icon: Sparkles },
+  { label: "Costs", icon: CircleDollarSign }, { label: "Integrations", icon: Boxes },
+  { label: "Flex Studio", icon: Sparkles },
 ];
 const periods = ["Today", "7 days", "30 days", "90 days", "All time"];
 const chartColors = ["#a78bfa", "#55d6be", "#c5c7cc", "#7183b6", "#c79272"];
@@ -122,6 +124,7 @@ export default function Home() {
           : active === "Projects" ? <ProjectsView />
           : active === "Sessions" ? <SessionsView />
           : active === "Time Intelligence" ? <TimeAndActivityView period={period} />
+          : active === "Integrations" ? <IntegrationsView />
           : <section className="page-empty card"><div className="page-empty-icon"><PanelsTopLeft size={21}/></div><h2>{active} is ready for your data</h2><p>This view will populate from the local TokenTrack database as integrations and tracking features are connected.</p><button className="primary-button" onClick={() => setActive("Overview")}>Back to overview</button></section>}
         <footer><span>TOKENTRACK <i>·</i> LOCAL-FIRST AI INTELLIGENCE</span><span>LOCAL DATABASE: <b>{loading ? "SYNCING" : error ? "UNAVAILABLE" : `${formatTokens(data?.overview.event_count ?? 0)} EVENTS`}</b></span></footer>
       </div>

@@ -38,6 +38,10 @@ vi.mock("@/lib/api", () => ({
   endSession: vi.fn(),
   loadActivities: vi.fn().mockResolvedValue({ items: [], total: 0 }),
   loadTimeIntelligence: vi.fn(),
+  loadUniversalIntegrations: vi.fn().mockResolvedValue([]),
+  previewUsageImport: vi.fn(),
+  commitUsageImport: vi.fn(),
+  loadImportHistory: vi.fn().mockResolvedValue([]),
   formatTokens: (value: number) => new Intl.NumberFormat("en-US").format(value),
   formatDurationMs: (value: number | null | undefined) => (value == null ? "—" : `${Math.round(value)} ms`),
 }));

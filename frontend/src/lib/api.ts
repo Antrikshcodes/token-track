@@ -286,6 +286,58 @@ export type TimeIntelligenceData = {
   agents: AgentSummary[];
 };
 
+export type UniversalIntegration = {
+  id: string;
+  name: string;
+  integration_type: string;
+  status: string;
+  capabilities: string[];
+  events_collected: number;
+  last_event_at: string | null;
+  documentation_link: string;
+  instructions: string;
+};
+
+export type ImportPreviewResponse = {
+  format: "json" | "jsonl" | "csv";
+  total_rows: number;
+  valid_count: number;
+  invalid_count: number;
+  duplicate_count: number;
+  invalid_rows: { row: number; reason: string }[];
+  sample_events: {
+    provider: string;
+    model: string;
+    input_tokens: number | null;
+    output_tokens: number | null;
+    total_tokens: number | null;
+    started_at: string;
+    accuracy_status: string;
+  }[];
+};
+
+export type ImportCommitResponse = {
+  format: "json" | "jsonl" | "csv";
+  source_name: string | null;
+  total_rows: number;
+  valid_count: number;
+  invalid_count: number;
+  duplicate_count: number;
+  imported_count: number;
+  invalid_rows: { row: number; reason: string }[];
+};
+
+export type ImportHistoryItem = {
+  id: number;
+  occurred_at: string;
+  description: string | null;
+  format?: string;
+  source_name?: string | null;
+  imported_count?: number;
+  duplicate_count?: number;
+  invalid_count?: number;
+};
+
 const apiBase = (process.env.NEXT_PUBLIC_TOKENTRACK_API_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
 
 export function dateRangeFor(period: string, now = new Date()): { start_at?: string; end_at?: string } {
@@ -502,4 +554,36 @@ export async function loadTimeIntelligence(period: string): Promise<TimeIntellig
   if (range.end_at) params.set("end_at", range.end_at);
   const suffix = params.toString() ? `?${params.toString()}` : "";
   return requestJson<TimeIntelligenceData>(`/api/analytics/time${suffix}`);
+}
+
+export async function loadUniversalIntegrations(): Promise<UniversalIntegration[]> {
+  return requestJson<UniversalIntegration[]>("/api/integrations");
+}
+
+export async function previewUsageImport(payload: {
+  format: "json" | "jsonl" | "csv";
+  content: string;
+  source_name?: string;
+}): Promise<ImportPreviewResponse> {
+  return requestJson<ImportPreviewResponse>("/api/imports/preview", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function commitUsageImport(payload: {
+  format: "json" | "jsonl" | "csv";
+  content: string;
+  source_name?: string;
+}): Promise<ImportCommitResponse> {
+  return requestJson<ImportCommitResponse>("/api/imports/commit", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function loadImportHistory(): Promise<ImportHistoryItem[]> {
+  return requestJson<ImportHistoryItem[]>("/api/imports/history");
 }
