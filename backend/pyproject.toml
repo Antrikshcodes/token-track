@@ -19,6 +19,9 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=8.3,<9", "httpx>=0.28,<1"]
 
+[project.scripts]
+tokentrack = "tokentrack.cli:main"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
