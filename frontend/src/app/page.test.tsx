@@ -113,4 +113,16 @@ describe("overview dashboard", () => {
     fireEvent.click(screen.getByRole("button", { name: "30 days" }));
     await waitFor(() => expect(loadMock).toHaveBeenLastCalledWith("30 days"));
   });
+
+  it("navigates across Phase 3-7 views cleanly", async () => {
+    loadMock.mockResolvedValue(empty);
+    render(createElement(Home));
+    await screen.findByText("Your activity will appear here");
+
+    fireEvent.click(screen.getByRole("button", { name: "Reports" }));
+    expect(await screen.findByText("Reports & Data Export")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
+    expect(await screen.findByText("Evaluate & refresh")).toBeTruthy();
+  });
 });
