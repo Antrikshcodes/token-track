@@ -1,0 +1,138 @@
+import hashlib
+import json
+from datetime import datetime, timezone
+from decimal import Decimal
+
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session as DbSession
+
+from tokentrack.models import Agent, CostRate, Model, Project, Provider, Session as TrackingSession, UsageEvent
+from tokentrack.schemas import UsageEventCreate
+
+
+def _dedupe_key(payload: UsageEventCreate) -> str:
+    if payload.event_id:
+        identity = ["external", payload.provider.casefold(), payload.event_id]
+    else:
+        identity = [
+            "content", payload.provider.casefold(), payload.model.casefold(), payload.agent,
+            payload.project_id, payload.session_id, payload.input_tokens, payload.output_tokens,
+            payload.cached_tokens, payload.reasoning_tokens, payload.total_tokens,
+            payload.inference_duration_ms, payload.started_at.astimezone(timezone.utc).isoformat(),
+            payload.completed_at.astimezone(timezone.utc).isoformat() if payload.completed_at else None,
+            payload.tracking_source, payload.accuracy_status,
+        ]
+    return hashlib.sha256(json.dumps(identity, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
+
+
+def ingest_event(db: DbSession, payload: UsageEventCreate) -> tuple[UsageEvent, bool]:
+    if payload.project_id is not None and db.get(Project, payload.project_id) is None:
+        raise LookupError("project_id does not reference a known project")
+    if payload.session_id is not None and db.get(TrackingSession, payload.session_id) is None:
+        raise LookupError("session_id does not reference a known session")
+    provider = db.scalar(select(Provider).where(Provider.name == payload.provider))
+    if provider is None:
+        provider = Provider(name=payload.provider, provider_type="unknown")
+        db.add(provider)
+        try:
+            db.flush()
+        except IntegrityError:
+            db.rollback()
+            provider = db.scalar(select(Provider).where(Provider.name == payload.provider))
+            if provider is None:
+                raise
+    model = db.scalar(select(Model).where(Model.provider_id == provider.id, Model.model_identifier == payload.model))
+    if model is None:
+        model = Model(provider_id=provider.id, model_name=payload.model, model_identifier=payload.model)
+        db.add(model)
+        try:
+            db.flush()
+        except IntegrityError:
+            db.rollback()
+            provider = db.scalar(select(Provider).where(Provider.name == payload.provider))
+            if provider is None:
+                raise
+            model = db.scalar(select(Model).where(Model.provider_id == provider.id, Model.model_identifier == payload.model))
+            if model is None:
+                raise
+    agent = None
+    if payload.agent:
+        agent = db.scalar(select(Agent).where(Agent.name == payload.agent, Agent.agent_type == "unknown"))
+        if agent is None:
+            agent = Agent(name=payload.agent, agent_type="unknown", provider_id=provider.id)
+            db.add(agent)
+            try:
+                db.flush()
+            except IntegrityError:
+                db.rollback()
+                provider = db.scalar(select(Provider).where(Provider.name == payload.provider))
+                model = db.scalar(select(Model).where(Model.provider_id == provider.id, Model.model_identifier == payload.model)) if provider else None
+                agent = db.scalar(select(Agent).where(Agent.name == payload.agent, Agent.agent_type == "unknown"))
+                if provider is None or model is None or agent is None:
+                    raise
+
+    key = _dedupe_key(payload)
+    duplicate = db.scalar(select(UsageEvent).where(UsageEvent.dedupe_key == key))
+    if duplicate:
+        return duplicate, False
+
+    event = UsageEvent(
+        external_event_id=payload.event_id, dedupe_key=key, provider_id=provider.id, model_id=model.id,
+        agent_id=agent.id if agent else None, project_id=payload.project_id, session_id=payload.session_id,
+        input_tokens=payload.input_tokens, output_tokens=payload.output_tokens,
+        cached_tokens=payload.cached_tokens, reasoning_tokens=payload.reasoning_tokens,
+        total_tokens=payload.total_tokens, inference_duration_ms=payload.inference_duration_ms,
+        started_at=payload.started_at.astimezone(timezone.utc),
+        completed_at=payload.completed_at.astimezone(timezone.utc) if payload.completed_at else None,
+        tracking_source=payload.tracking_source, accuracy_status=payload.accuracy_status,
+        event_metadata=payload.metadata,
+    )
+    db.add(event)
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        duplicate = db.scalar(select(UsageEvent).where(UsageEvent.dedupe_key == key))
+        if duplicate:
+            return duplicate, False
+        raise
+    db.refresh(event)
+    return event, True
+
+
+def estimate_event_cost(event: UsageEvent, rate: CostRate | None) -> dict:
+    if rate is None or event.input_tokens is None or event.output_tokens is None:
+        return {"status": "unpriced", "amount": None, "currency": rate.currency if rate else None}
+    input_tokens = event.input_tokens
+    cached_tokens = min(event.cached_tokens or 0, input_tokens)
+    uncached_tokens = input_tokens - cached_tokens
+    cached_rate = rate.cached_input_price_per_million
+    input_cost = Decimal(uncached_tokens) * rate.input_price_per_million
+    input_cost += Decimal(cached_tokens) * (cached_rate if cached_rate is not None else rate.input_price_per_million)
+    output_cost = Decimal(event.output_tokens) * rate.output_price_per_million
+    amount = (input_cost + output_cost) / Decimal(1_000_000)
+    return {"status": "estimated", "amount": amount, "currency": rate.currency}
+
+
+def rate_for_event(db: DbSession, event: UsageEvent) -> CostRate | None:
+    instant = event.completed_at or event.started_at
+    return db.scalar(
+        select(CostRate)
+        .where(
+            CostRate.provider_id == event.provider_id,
+            (CostRate.model_id == event.model_id) | (CostRate.model_id.is_(None)),
+            CostRate.effective_from <= instant,
+            (CostRate.effective_until.is_(None)) | (CostRate.effective_until >= instant),
+        )
+        .order_by(CostRate.model_id.is_(None), CostRate.effective_from.desc())
+        .limit(1)
+    )
+
+
+def event_public_id(event: UsageEvent) -> str:
+    return event.external_event_id or str(event.id)
+
+
+def utc_now() -> datetime:
+    return datetime.now(timezone.utc)
