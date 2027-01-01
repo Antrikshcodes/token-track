@@ -59,7 +59,7 @@ function Sidebar({
       <div className="nav-section"><div className="section-label">INSIGHTS</div>{group(workspace)}</div>
       <div className="nav-section"><div className="section-label">PREFERENCES</div>{group([{ label: "Settings", icon: Settings2 }])}</div>
     </div>
-    <div className="sidebar-bottom"><div className="local-status" onClick={() => { setActive("Providers"); close(); }} role="button" tabIndex={0}><span className={`status-dot ${dotClass}`}/><div><b>Local engine</b><small>{engineSubtitle}</small></div><ChevronDown size={15} className="muted"/></div><div className="profile"><div className="avatar">A</div><div><b>Local workspace</b><small>Personal edition</small></div><Boxes size={16} className="muted"/></div></div>
+    <div className="sidebar-bottom"><button type="button" className="local-status" style={{ width: "100%", textAlign: "left" }} onClick={() => { setActive("Providers"); close(); }}><span className={`status-dot ${dotClass}`}/><div><b>Local engine</b><small>{engineSubtitle}</small></div><ChevronDown size={15} className="muted"/></button><div className="profile"><div className="avatar" aria-hidden="true">A</div><div><b>Local workspace</b><small>Personal edition</small></div><Boxes size={16} className="muted" aria-hidden="true"/></div></div>
   </aside>;
 }
 
