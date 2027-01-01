@@ -20,6 +20,10 @@ class Settings(BaseSettings):
     gemini_api_key: str | None = None
     gemini_base_url: str | None = None
     credentials_path: str | None = None
+    proxy_upstream_url: str = "https://api.openai.com/v1"
+    proxy_allowed_hosts: str = "api.openai.com,127.0.0.1,localhost"
+    proxy_timeout_seconds: float = 120.0
+    proxy_max_body_bytes: int = 2 * 1024 * 1024
 
     model_config = SettingsConfigDict(env_prefix="TOKENTRACK_", env_file=".env", extra="ignore")
 
