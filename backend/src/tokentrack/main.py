@@ -16,6 +16,7 @@ from tokentrack.integrations.router import router as providers_router
 from tokentrack.productivity.router import router as productivity_router
 from tokentrack.proxy.router import router as proxy_router
 from tokentrack.capture_router import router as capture_router
+from tokentrack.phase7.router import router as phase7_router
 from tokentrack.schemas import CostRateCreate, DeleteResult, UsageEventCreate, UsageEventPage, UsageEventRead
 from tokentrack.services import estimate_event_cost, event_public_id, ingest_event, rate_for_event
 
@@ -37,6 +38,7 @@ app.include_router(providers_router)
 app.include_router(productivity_router)
 app.include_router(proxy_router)
 app.include_router(capture_router)
+app.include_router(phase7_router)
 
 
 @app.get("/api/health", tags=["system"])
