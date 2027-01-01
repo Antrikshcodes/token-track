@@ -75,3 +75,4 @@ Set environment variables (`TOKENTRACK_OPENAI_API_KEY`, `TOKENTRACK_ANTHROPIC_AP
 
 - Cloud API keys only authorize requests made through those APIs; they do **not** expose consumer subscription usage (such as ChatGPT Plus/Pro or Claude.ai web sessions) or uninstrumented external tools.
 - TokenTrack records usage from requests routed through `/api/providers/{provider_id}/invoke` or explicitly ingested via `POST /api/usage/events`.
+- Optional `agent`, `project_id`, and `session_id` fields on provider invoke requests and `POST /api/usage/events` link provider telemetry directly to TokenTrack's Agent, Project, Session, and Time Intelligence workflows without claiming automatic detection of unrelated external apps.

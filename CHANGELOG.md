@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Phase 5 — AI Agent & Time Intelligence
+- Extended `agents`, `projects`, `sessions`, and `activity_events` in Alembic migration `0003_agent_time_intelligence`.
+- Added agent registry CRUD and per-agent token, request, model, project, and cost analytics (`/api/agents`, `/api/analytics/agents`).
+- Added project management, assignment, archiving, and non-destructive deletion preserving historical usage (`/api/projects`, `/api/projects/{id}/assign`).
+- Added AI session lifecycle (`start`, `pause`, `resume`, `end`) distinguishing elapsed duration from observed active duration (`/api/sessions/*`, `/api/analytics/sessions`).
+- Added chronological activity event recording with deduplication and filtering (`/api/activity`) plus the Time Intelligence engine (`/api/analytics/time`).
+- Added dedicated dashboard views for **Agents**, **Projects**, **Sessions**, and **Time Intelligence & Activity Timeline**.
+
 ### Phase 4 — Cloud AI Provider Integrations
 - Added reusable provider adapter framework (`tokentrack.integrations.base`, `registry`, `collector`) normalizing cloud usage into `UsageEventCreate`.
 - Implemented **OpenAI** adapter (`/v1/models`, `/v1/chat/completions`, `/v1/responses`, sync & SSE `include_usage` streaming, cached & reasoning token tracking).

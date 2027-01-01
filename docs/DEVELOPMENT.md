@@ -49,3 +49,11 @@ Run `npm run lint`, `npm run build`, and `npm test` in `frontend/`. Run `pytest`
 - `GET /api/providers/{provider_id}/models` & `POST /api/providers/{provider_id}/sync` — list/sync provider models
 - `POST /api/providers/{provider_id}/invoke` — instrumented sync/streaming request proxy recording one deduplicated `UsageEvent`
 - `GET /api/analytics/unified` — cross-provider totals, cached tokens, average duration, provider comparison, and cost breakdown
+
+## Phase 5 Productivity API endpoints
+
+- `GET /api/agents`, `POST /api/agents`, `PATCH /api/agents/{agent_id}`, `GET /api/analytics/agents`
+- `GET /api/projects`, `POST /api/projects`, `PATCH /api/projects/{project_id}`, `DELETE /api/projects/{project_id}`, `POST /api/projects/{project_id}/assign`
+- `GET /api/sessions`, `POST /api/sessions/start`, `POST /api/sessions/{id}/pause`, `POST /api/sessions/{id}/resume`, `POST /api/sessions/{id}/end`, `GET /api/analytics/sessions`
+- `GET /api/activity` — paginated chronological activity feed with project/agent/provider/session/type filters
+- `GET /api/analytics/time` — observed active vs elapsed durations, hourly/daily distribution, and project/agent comparisons
