@@ -119,6 +119,73 @@ export type OllamaDashboardData = {
   activity: OllamaActivityResponse;
 };
 
+export type CloudProviderSummary = {
+  provider_id: string;
+  display_name: string;
+  provider_type: string;
+  endpoint: string;
+  status: string;
+  configured: boolean;
+  masked_key: string | null;
+  credential_source: "env" | "local_store" | "none";
+  model_count: number;
+  request_count: number;
+  total_tokens: number;
+  last_checked_at: string | null;
+  last_synced_at: string | null;
+  last_collected_at: string | null;
+  last_error: string | null;
+  observation_note: string;
+};
+
+export type CloudProviderTestResult = {
+  provider: string;
+  provider_id: string;
+  status: string;
+  reachable: boolean;
+  endpoint: string;
+  model_count: number | null;
+  latency_ms: number | null;
+  checked_at: string;
+  error: string | null;
+};
+
+export type UnifiedProviderRow = {
+  provider_id: number;
+  provider: string;
+  provider_type: string;
+  input_tokens: number;
+  output_tokens: number;
+  cached_tokens: number;
+  total_tokens: number;
+  request_count: number;
+  average_duration_ms: number | null;
+  unknown_token_events: number;
+  share: number;
+  estimated_costs: { currency: string; amount: string }[];
+};
+
+export type UnifiedAnalytics = {
+  overview: {
+    total_tokens: number;
+    input_tokens: number;
+    output_tokens: number;
+    cached_tokens: number;
+    reasoning_tokens: number;
+    total_requests: number;
+    average_duration_ms: number | null;
+    active_providers: number;
+    unknown_token_events: number;
+  };
+  providers: UnifiedProviderRow[];
+  models: ModelUsage[];
+  daily: TimeBucket[];
+  costs: {
+    estimated_totals: { currency: string; amount: string }[];
+    unpriced_events: number;
+  };
+};
+
 const apiBase = (process.env.NEXT_PUBLIC_TOKENTRACK_API_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
 
 export function dateRangeFor(period: string, now = new Date()): { start_at?: string; end_at?: string } {
@@ -204,4 +271,38 @@ export async function loadOllamaDashboard(period: string): Promise<OllamaDashboa
     requestJson<OllamaActivityResponse>("/api/ollama/activity?limit=15"),
   ]);
   return { status, usage, activity };
+}
+
+export async function loadCloudProviders(): Promise<CloudProviderSummary[]> {
+  return requestJson<CloudProviderSummary[]>("/api/providers");
+}
+
+export async function configureCloudProvider(
+  providerId: string,
+  payload: { api_key?: string; base_url?: string; clear?: boolean }
+): Promise<CloudProviderSummary> {
+  return requestJson<CloudProviderSummary>(`/api/providers/${providerId}/configure`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function testCloudProvider(providerId: string): Promise<CloudProviderTestResult> {
+  return requestJson<CloudProviderTestResult>(`/api/providers/${providerId}/test`, { method: "POST" });
+}
+
+export async function syncCloudProvider(providerId: string): Promise<{ models_discovered: number; error: string | null }> {
+  return requestJson<{ models_discovered: number; error: string | null }>(`/api/providers/${providerId}/sync`, {
+    method: "POST",
+  });
+}
+
+export async function loadUnifiedAnalytics(period: string): Promise<UnifiedAnalytics> {
+  const range = dateRangeFor(period);
+  const params = new URLSearchParams();
+  if (range.start_at) params.set("start_at", range.start_at);
+  if (range.end_at) params.set("end_at", range.end_at);
+  const suffix = params.toString() ? `?${params.toString()}` : "";
+  return requestJson<UnifiedAnalytics>(`/api/analytics/unified${suffix}`);
 }
