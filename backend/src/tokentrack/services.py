@@ -88,6 +88,11 @@ def ingest_event(db: DbSession, payload: UsageEventCreate) -> tuple[UsageEvent, 
         tracking_source=payload.tracking_source, accuracy_status=payload.accuracy_status,
         event_metadata=payload.metadata,
     )
+    if agent is not None:
+        if agent.first_seen_at is None:
+            agent.first_seen_at = payload.started_at.astimezone(timezone.utc)
+        agent.last_active_at = payload.started_at.astimezone(timezone.utc)
+
     db.add(event)
     try:
         db.commit()
@@ -98,6 +103,25 @@ def ingest_event(db: DbSession, payload: UsageEventCreate) -> tuple[UsageEvent, 
             return duplicate, False
         raise
     db.refresh(event)
+
+    from tokentrack.productivity.activity import record_activity
+
+    if payload.session_id is not None:
+        sess = db.get(TrackingSession, payload.session_id)
+        if sess is not None and sess.status == "active":
+            sess.last_activity_at = payload.started_at.astimezone(timezone.utc)
+
+    record_activity(
+        db,
+        event_type="usage_event_recorded",
+        description=f"Recorded {payload.provider} / {payload.model} request",
+        occurred_at=event.started_at,
+        session_id=event.session_id,
+        agent_id=event.agent_id,
+        project_id=event.project_id,
+        provider_id=event.provider_id,
+        metadata={"dedupe_ref": f"usage:{event.id}", "accuracy_status": event.accuracy_status},
+    )
     return event, True
 
 
