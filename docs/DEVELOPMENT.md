@@ -29,4 +29,14 @@ Add schema revisions with `alembic revision -m "describe change"`, implement upg
 
 ## Quality checks
 
-Run `npm run lint` and `npm run build` in `frontend/`. Run `pytest` in `backend/` after installing its development extras.
+Run `npm run lint`, `npm run build`, and `npm test` in `frontend/`. Run `pytest` in `backend/` after installing its development extras (`pip install -e '.[dev]'`). All Ollama backend and frontend tests use mocked HTTP responses and do not require a live Ollama server.
+
+## Ollama API endpoints
+
+- `GET /api/ollama/status` — cached or refreshed (`?refresh=true`) connection health and sync state
+- `POST /api/ollama/test` — test connection to default or custom host/port
+- `GET /api/ollama/models` — list discovered Ollama models (`?sync=true`, `?include_removed=true`)
+- `POST /api/ollama/sync` — synchronize installed models from Ollama `/api/tags`
+- `GET /api/ollama/usage` — Ollama usage overview and per-model analytics
+- `GET /api/ollama/activity` — recent instrumented Ollama requests
+- `POST /api/ollama/generate` & `POST /api/ollama/chat` — instrumented local generation/chat proxy (supports `stream: true|false`)

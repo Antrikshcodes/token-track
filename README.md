@@ -6,7 +6,7 @@ TokenTrack is a local-first dashboard for understanding AI usage across local an
 
 ## Current status
 
-Phase 1 established the application shell. Phase 2 adds the SQLite schema, Alembic migrations, universal usage event validation and ingestion, deduplication, analytics, configurable costs, and a dashboard API client. With a fresh database and no events, the dashboard reports zero activity and shows empty chart states.
+Phase 1 established the application shell. Phase 2 added the SQLite schema, Alembic migrations, universal usage event validation and ingestion, deduplication, analytics, configurable costs, and a dashboard API client. Phase 3 adds local **Ollama integration**: connection health monitoring, installed model discovery and synchronization, real token and nanosecond-duration telemetry for streaming and non-streaming requests, and an integrated Ollama analytics view in the dashboard. With a fresh database and no events, the dashboard reports zero activity and shows empty states.
 
 ## Development
 
