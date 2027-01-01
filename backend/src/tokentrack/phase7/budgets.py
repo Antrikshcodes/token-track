@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession, joinedload
 
 from tokentrack.models import Agent, Budget, Model, Project, Provider, UsageEvent
-from tokentrack.services import estimate_event_cost, rate_for_event
+from tokentrack.services import RateLookup, estimate_event_cost
 
 
 def _aware(dt: datetime | None) -> datetime | None:
@@ -66,8 +66,9 @@ def evaluate_budget(db: DbSession, budget: Budget, *, now: datetime | None = Non
     unpriced_events = 0
     currency_mismatch_events = 0
 
+    rates = RateLookup(db)
     for ev in events:
-        est = estimate_event_cost(ev, rate_for_event(db, ev))
+        est = estimate_event_cost(ev, rates.match(ev))
         if est["status"] == "estimated" and est["amount"] is not None:
             if est["currency"] == budget.currency:
                 spent += est["amount"]

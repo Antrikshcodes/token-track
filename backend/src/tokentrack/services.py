@@ -159,6 +159,34 @@ def rate_for_event(db: DbSession, event: UsageEvent) -> CostRate | None:
     )
 
 
+class RateLookup:
+    """In-memory index of CostRates to avoid N+1 queries during batch cost evaluation."""
+
+    def __init__(self, db: DbSession):
+        rates = db.scalars(
+            select(CostRate).order_by(CostRate.model_id.is_(None), CostRate.effective_from.desc(), CostRate.id.desc())
+        ).all()
+        self._by_provider: dict[int, list[CostRate]] = {}
+        for r in rates:
+            self._by_provider.setdefault(r.provider_id, []).append(r)
+
+    def match(self, event: UsageEvent) -> CostRate | None:
+        candidates = self._by_provider.get(event.provider_id)
+        if not candidates:
+            return None
+        instant = event.completed_at or event.started_at
+        if instant.tzinfo is None or instant.utcoffset() is None:
+            instant = instant.replace(tzinfo=timezone.utc)
+        for r in candidates:
+            if r.model_id is not None and r.model_id != event.model_id:
+                continue
+            eff_from = r.effective_from if r.effective_from.tzinfo else r.effective_from.replace(tzinfo=timezone.utc)
+            eff_until = (r.effective_until if r.effective_until.tzinfo else r.effective_until.replace(tzinfo=timezone.utc)) if r.effective_until else None
+            if eff_from <= instant and (eff_until is None or eff_until >= instant):
+                return r
+        return None
+
+
 def event_public_id(event: UsageEvent) -> str:
     return event.external_event_id or str(event.id)
 

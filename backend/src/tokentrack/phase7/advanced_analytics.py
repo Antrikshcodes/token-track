@@ -14,7 +14,7 @@ from tokentrack.models import UsageEvent
 from tokentrack.productivity.agents import list_agents_with_stats
 from tokentrack.productivity.projects import list_projects_with_stats
 from tokentrack.productivity.sessions import list_sessions_with_stats
-from tokentrack.services import estimate_event_cost, rate_for_event
+from tokentrack.services import RateLookup, estimate_event_cost
 
 
 def resolve_preset_range(
@@ -83,8 +83,9 @@ def _cost_breakdown_for_events(db: DbSession, events: list[UsageEvent]) -> dict[
     by_model: dict[tuple[int, str, str], dict[str, Any]] = {}
     daily_costs: dict[tuple[str, str], Decimal] = defaultdict(Decimal)
 
+    rates = RateLookup(db)
     for ev in events:
-        est = estimate_event_cost(ev, rate_for_event(db, ev))
+        est = estimate_event_cost(ev, rates.match(ev))
         if est["status"] == "estimated" and est["currency"] and est["amount"] is not None:
             priced_events += 1
             cur = est["currency"]
