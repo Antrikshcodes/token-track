@@ -186,6 +186,106 @@ export type UnifiedAnalytics = {
   };
 };
 
+export type CostAmount = { currency: string; amount: string };
+
+export type AgentSummary = {
+  id: number;
+  name: string;
+  agent_identifier: string;
+  agent_type: string;
+  provider: string | null;
+  description: string | null;
+  status: string;
+  associated_models: string[];
+  associated_projects: string[];
+  first_seen_at: string | null;
+  last_active_at: string | null;
+  total_requests: number;
+  input_tokens: number;
+  output_tokens: number;
+  total_tokens: number;
+  estimated_costs: CostAmount[];
+  unpriced_events: number;
+};
+
+export type ProjectSummary = {
+  id: number | null;
+  name: string;
+  project_identifier: string;
+  description: string | null;
+  status: string;
+  created_at: string | null;
+  updated_at: string | null;
+  associated_agents: string[];
+  session_count: number;
+  total_requests: number;
+  input_tokens: number;
+  output_tokens: number;
+  total_tokens: number;
+  active_duration_seconds: number;
+  estimated_costs: CostAmount[];
+  unpriced_events: number;
+};
+
+export type SessionSummary = {
+  id: number;
+  session_identifier: string;
+  session_name: string | null;
+  status: "active" | "paused" | "completed";
+  project_id: number | null;
+  project_name: string | null;
+  agent_id: number | null;
+  agent_name: string | null;
+  provider_name: string | null;
+  model_name: string | null;
+  started_at: string;
+  paused_at: string | null;
+  ended_at: string | null;
+  elapsed_duration_seconds: number;
+  active_duration_seconds: number;
+  total_requests: number;
+  input_tokens: number;
+  output_tokens: number;
+  total_tokens: number;
+  estimated_costs: CostAmount[];
+  unpriced_events: number;
+};
+
+export type ActivityFeedItem = {
+  id: number;
+  event_type: string;
+  description: string | null;
+  occurred_at: string;
+  duration_seconds: number | null;
+  session_id: number | null;
+  session_name: string | null;
+  agent_id: number | null;
+  agent_name: string | null;
+  project_id: number | null;
+  project_name: string | null;
+  provider_id: number | null;
+  provider_name: string | null;
+};
+
+export type TimeIntelligenceData = {
+  summary: {
+    session_count: number;
+    total_elapsed_duration_seconds: number;
+    total_observed_active_seconds: number;
+    average_session_duration_seconds: number;
+    average_active_duration_seconds: number;
+    average_requests_per_session: number;
+    tokens_per_session: number;
+    tokens_per_active_hour: number | null;
+    total_requests: number;
+    total_tokens: number;
+  };
+  usage_by_hour: { hour: number; requests: number; tokens: number }[];
+  usage_by_day: { date: string; requests: number; tokens: number; sessions: number; active_seconds: number }[];
+  projects: ProjectSummary[];
+  agents: AgentSummary[];
+};
+
 const apiBase = (process.env.NEXT_PUBLIC_TOKENTRACK_API_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
 
 export function dateRangeFor(period: string, now = new Date()): { start_at?: string; end_at?: string } {
@@ -305,4 +405,101 @@ export async function loadUnifiedAnalytics(period: string): Promise<UnifiedAnaly
   if (range.end_at) params.set("end_at", range.end_at);
   const suffix = params.toString() ? `?${params.toString()}` : "";
   return requestJson<UnifiedAnalytics>(`/api/analytics/unified${suffix}`);
+}
+
+export function formatSeconds(seconds: number | null | undefined): string {
+  if (seconds === null || seconds === undefined || !Number.isFinite(seconds)) return "—";
+  const s = Math.max(0, Math.round(seconds));
+  if (s < 60) return `${s}s`;
+  const mins = Math.floor(s / 60);
+  const rem = s % 60;
+  if (mins < 60) return `${mins}m ${rem}s`;
+  const hrs = Math.floor(mins / 60);
+  return `${hrs}h ${mins % 60}m`;
+}
+
+export function formatCosts(costs: CostAmount[]): string {
+  if (!costs.length) return "Unpriced";
+  return costs.map((c) => `${c.currency} ${c.amount}`).join(" · ");
+}
+
+export async function loadAgents(): Promise<AgentSummary[]> {
+  return requestJson<AgentSummary[]>("/api/agents");
+}
+
+export async function createAgent(payload: {
+  name: string;
+  agent_type: string;
+  provider?: string;
+  description?: string;
+}): Promise<AgentSummary> {
+  return requestJson<AgentSummary>("/api/agents", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function loadProjects(): Promise<ProjectSummary[]> {
+  return requestJson<ProjectSummary[]>("/api/projects");
+}
+
+export async function createProject(payload: { name: string; description?: string }): Promise<ProjectSummary> {
+  return requestJson<ProjectSummary>("/api/projects", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateProjectStatus(projectId: number, status: "active" | "archived"): Promise<ProjectSummary> {
+  return requestJson<ProjectSummary>(`/api/projects/${projectId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ status }),
+  });
+}
+
+export async function loadSessions(limit = 50): Promise<{ items: SessionSummary[]; total: number }> {
+  return requestJson<{ items: SessionSummary[]; total: number }>(`/api/sessions?limit=${limit}`);
+}
+
+export async function startSession(payload: {
+  session_name?: string;
+  project_id?: number;
+  agent_id?: number;
+}): Promise<SessionSummary> {
+  return requestJson<SessionSummary>("/api/sessions/start", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function pauseSession(sessionId: number): Promise<SessionSummary> {
+  return requestJson<SessionSummary>(`/api/sessions/${sessionId}/pause`, { method: "POST" });
+}
+
+export async function resumeSession(sessionId: number): Promise<SessionSummary> {
+  return requestJson<SessionSummary>(`/api/sessions/${sessionId}/resume`, { method: "POST" });
+}
+
+export async function endSession(sessionId: number): Promise<SessionSummary> {
+  return requestJson<SessionSummary>(`/api/sessions/${sessionId}/end`, { method: "POST" });
+}
+
+export async function loadActivities(filters?: { event_type?: string; limit?: number }): Promise<{ items: ActivityFeedItem[]; total: number }> {
+  const params = new URLSearchParams();
+  if (filters?.event_type) params.set("event_type", filters.event_type);
+  params.set("limit", String(filters?.limit ?? 40));
+  return requestJson<{ items: ActivityFeedItem[]; total: number }>(`/api/activity?${params.toString()}`);
+}
+
+export async function loadTimeIntelligence(period: string): Promise<TimeIntelligenceData> {
+  const range = dateRangeFor(period);
+  const params = new URLSearchParams();
+  if (range.start_at) params.set("start_at", range.start_at);
+  if (range.end_at) params.set("end_at", range.end_at);
+  const suffix = params.toString() ? `?${params.toString()}` : "";
+  return requestJson<TimeIntelligenceData>(`/api/analytics/time${suffix}`);
 }
