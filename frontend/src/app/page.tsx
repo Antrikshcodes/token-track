@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatTokens, loadDashboard, loadOllamaStatus, type DashboardData, type OllamaStatus } from "@/lib/api";
-import { OllamaPanel } from "@/components/OllamaPanel";
+import { ProvidersHub } from "@/components/ProvidersHub";
 import {
   Activity, ArrowDownLeft, ArrowUpRight, Bot, Boxes, BriefcaseBusiness, ChevronDown,
   CircleDollarSign, Command, Cpu, Gauge, LayoutDashboard, Menu, MonitorCog, PanelsTopLeft, type LucideIcon,
@@ -28,13 +28,15 @@ function Sidebar({
   setActive,
   close,
   ollamaStatus,
+  cloudCount,
 }: {
   active: string;
   setActive: (page: string) => void;
   close: () => void;
   ollamaStatus: OllamaStatus | null;
+  cloudCount: number;
 }) {
-  const connectedCount = ollamaStatus?.reachable ? 1 : 0;
+  const connectedCount = (ollamaStatus?.reachable ? 1 : 0) + cloudCount;
   const dotClass = ollamaStatus?.status === "connected" ? "connected" : ollamaStatus?.status === "error" ? "error" : "";
   const engineSubtitle =
     ollamaStatus?.status === "connected"
@@ -74,6 +76,7 @@ export default function Home() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [data, setData] = useState<DashboardData | null>(null);
   const [ollamaStatus, setOllamaStatus] = useState<OllamaStatus | null>(null);
+  const [cloudCount, setCloudCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [retryKey, setRetryKey] = useState(0);
@@ -100,7 +103,7 @@ export default function Home() {
   const chartHasTokens = data?.daily.some((item) => item.event_count > item.unknown_token_events) ?? false;
   return <div className="app-shell">
     {mobileOpen && <button className="scrim" aria-label="Close navigation" onClick={() => setMobileOpen(false)} />}
-    <div className={`sidebar-wrap ${mobileOpen ? "open" : ""}`}><Sidebar active={active} setActive={setActive} close={() => setMobileOpen(false)} ollamaStatus={ollamaStatus}/></div>
+    <div className={`sidebar-wrap ${mobileOpen ? "open" : ""}`}><Sidebar active={active} setActive={setActive} close={() => setMobileOpen(false)} ollamaStatus={ollamaStatus} cloudCount={cloudCount}/></div>
     <main className="main-area">
       <header className="topbar"><div className="crumb"><button className="mobile-menu" onClick={() => setMobileOpen(true)} aria-label="Open navigation"><Menu size={19}/></button><span>Workspace</span><span className="slash">/</span><b>{active}</b></div><div className="top-actions"><button className="connection" style={{ background: "none", border: 0, padding: 0 }} onClick={() => setActive("Providers")}><span className={`status-dot ${ollamaStatus?.status === "connected" ? "connected" : ollamaStatus?.status === "error" ? "error" : ""}`}/>{ollamaStatus?.status === "connected" ? "Ollama connected" : ollamaStatus?.status === "error" ? "Local error" : "Collector offline"}</button><button className="icon-button" aria-label="Open settings" onClick={() => setActive("Settings")}><MonitorCog size={17}/></button></div></header>
       <div className="content">
@@ -113,7 +116,7 @@ export default function Home() {
             <section className="chart-card card"><div className="panel-heading"><div><h3>Provider mix</h3><p>Share of tracked tokens</p></div><span className="more-button">{data?.providers.length ?? 0}</span></div>{providerTokens > 0 ? <><div className="provider-chart"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={data?.providers ?? []} dataKey="total_tokens" nameKey="provider" innerRadius={48} outerRadius={68} paddingAngle={3} stroke="none">{data?.providers.map((entry, index) => <Cell key={entry.provider_id} fill={chartColors[index % chartColors.length]}/>)}</Pie><Tooltip contentStyle={{ background: "#222429", border: "1px solid #383a40", borderRadius: 6, color: "#eee", fontSize: 10 }} formatter={(value) => [formatTokens(Number(value)), "Tokens"]}/></PieChart></ResponsiveContainer></div><div className="provider-foot">{data?.providers.slice(0, 4).map((provider, index) => <span key={provider.provider_id}><i style={{ background: chartColors[index % chartColors.length] }}/>{provider.provider} · {Math.round(provider.share * 100)}%</span>)}</div></> : <EmptyPanel title={loading ? "Loading providers" : data?.providers.length ? "Provider token counts unavailable" : "No providers connected"} icon={Radio} message={loading ? "Summarizing tracked provider usage." : data?.providers.length ? "Provider events exist but their token totals were unavailable." : "Provider usage will be summarized after the first event is recorded."}/>}</section></div>
           <div className="lower-grid"><section className="card lower-card"><div className="panel-heading"><div><h3>Model activity</h3><p>Most used models this period</p></div><button className="text-button" onClick={() => setActive("Models")}>View models <ArrowUpRight size={14}/></button></div><div className="table-head"><span>MODEL</span><span>PROVIDER</span><span>TOKENS</span></div>{data?.models.length ? data.models.slice(0, 5).map((item) => <div className="model-row" key={item.model_id}><span>{item.model}</span><span>{item.provider}</span><b>{item.event_count === item.unknown_token_events ? "—" : formatTokens(item.total_tokens)}</b></div>) : <div className="table-empty">{loading ? "Loading model usage…" : "No model activity to show yet"}</div>}</section><section className="card lower-card time-card"><div className="panel-heading"><div><h3>Inference time</h3><p>AI generation time only</p></div><Timer size={16} className="muted"/></div><div className="time-empty"><div><span>RECORDED INFERENCE</span><b>{data ? `${(data.overview.inference_duration_ms / 1000).toFixed(1)}s` : loading ? "···" : "—"}</b></div></div><button className="method-link" onClick={() => setActive("Time Intelligence")}>Human work time is measured separately <ArrowUpRight size={13}/></button></section></div>
           <div className="privacy-note"><span className="privacy-mark"><Command size={15}/></span><span><b>Your data stays yours.</b> Usage is stored locally. No numbers are estimated until you choose an estimation source.</span><button onClick={() => setActive("Providers")}>Explore providers <ArrowUpRight size={14}/></button></div>
-        </> : providersView ? <OllamaPanel period={period} onStatusChange={setOllamaStatus} /> : <section className="page-empty card"><div className="page-empty-icon"><PanelsTopLeft size={21}/></div><h2>{active} is ready for your data</h2><p>This view will populate from the local TokenTrack database as integrations and tracking features are connected.</p><button className="primary-button" onClick={() => setActive("Overview")}>Back to overview</button></section>}
+        </> : providersView ? <ProvidersHub period={period} onOllamaStatusChange={setOllamaStatus} onCloudCountChange={setCloudCount} /> : <section className="page-empty card"><div className="page-empty-icon"><PanelsTopLeft size={21}/></div><h2>{active} is ready for your data</h2><p>This view will populate from the local TokenTrack database as integrations and tracking features are connected.</p><button className="primary-button" onClick={() => setActive("Overview")}>Back to overview</button></section>}
         <footer><span>TOKENTRACK <i>·</i> LOCAL-FIRST AI INTELLIGENCE</span><span>LOCAL DATABASE: <b>{loading ? "SYNCING" : error ? "UNAVAILABLE" : `${formatTokens(data?.overview.event_count ?? 0)} EVENTS`}</b></span></footer>
       </div>
     </main>

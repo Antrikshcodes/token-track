@@ -21,6 +21,11 @@ vi.mock("@/lib/api", () => ({
   loadOllamaDashboard: vi.fn(),
   testOllamaConnection: vi.fn(),
   syncOllamaModels: vi.fn(),
+  loadCloudProviders: vi.fn().mockResolvedValue([]),
+  configureCloudProvider: vi.fn(),
+  testCloudProvider: vi.fn(),
+  syncCloudProvider: vi.fn(),
+  loadUnifiedAnalytics: vi.fn(),
   formatTokens: (value: number) => new Intl.NumberFormat("en-US").format(value),
   formatDurationMs: (value: number | null | undefined) => (value == null ? "—" : `${Math.round(value)} ms`),
 }));
