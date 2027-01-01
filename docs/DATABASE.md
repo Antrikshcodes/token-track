@@ -2,7 +2,7 @@
 
 SQLite is the local database. The API reads `TOKENTRACK_DATABASE_URL`; the default is `sqlite:///./tokentrack.db` relative to the service working directory. SQLite is created on first connection and remains ignored by Git.
 
-The SQLAlchemy engine and session dependency are in `backend/src/tokentrack/database.py`. Migrations `0001_initial`, `0002_ollama_integration`, and `0003_agent_time_intelligence` manage `providers`, `models`, `agents`, `projects`, `sessions`, `usage_events`, `activity_events`, `cost_rates`, and `integration_states`. Foreign keys use `RESTRICT` for provider/model rows referenced by usage and `SET NULL` for optional attribution (preserving historical usage when projects, agents, or sessions are deleted). Query indexes cover event time, activity time, and provider/model/project dimensions.
+The SQLAlchemy engine and session dependency are in `backend/src/tokentrack/database.py`. Migrations `0001_initial`, `0002_ollama_integration`, `0003_agent_time_intelligence`, and `0004_phase7_budgets_alerts_settings` manage `providers`, `models`, `agents`, `projects`, `sessions`, `usage_events`, `activity_events`, `cost_rates`, `integration_states`, `budgets`, `notifications`, and `user_settings`. Foreign keys use `RESTRICT` for provider/model rows referenced by usage and `SET NULL` for optional attribution (preserving historical usage when projects, agents, or sessions are deleted). Query indexes cover event time, activity time, notification time, and provider/model/project dimensions.
 
 ## Migration workflow
 

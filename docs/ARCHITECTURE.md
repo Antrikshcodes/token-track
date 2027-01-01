@@ -8,7 +8,8 @@ Next.js dashboard ── localhost HTTP ── FastAPI service ── SQLite
                                          ├── Ollama integration (client, monitor, discovery, telemetry)
                                          ├── Cloud integrations (OpenAI, Anthropic, Gemini adapters)
                                          ├── Productivity services (agents, projects, sessions, activity)
-                                         └── Universal capture (Python SDK, CLI, OpenAI proxy, JSON/JSONL/CSV imports)
+                                         ├── Universal capture (Python SDK, CLI, OpenAI proxy, JSON/JSONL/CSV imports)
+                                         └── Phase 7 intelligence (advanced analytics, budgets, alerts, exports, settings)
 ```
 
 The repository keeps frontend and backend in sibling directories to allow independent tooling and releases. The API binds to loopback and accepts browser requests only from local dashboard origins. Alembic owns schema changes; application startup does not mutate the schema.

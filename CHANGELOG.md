@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Phase 7 — Advanced Analytics, Budget Management & Product Experience
+- Added `budgets`, `notifications`, and `user_settings` tables in Alembic migration `0004_phase7_budgets_alerts_settings`.
+- Added advanced analytics engine (`/api/analytics/advanced`) with preset/custom date ranges, verified vs estimated cost separation, growth comparisons, hourly/daily/weekly/monthly trends, and top models.
+- Added budget management (`/api/budgets`) with daily/weekly/monthly/custom periods, optional restrictions, projections, and incomplete cost coverage flags.
+- Added deduplicated alert & notification centre (`/api/notifications`) for budget thresholds, provider errors, missing pricing, and unusual usage spikes.
+- Added CSV & JSON data export (`/api/exports/{dataset}`) and persistent user preferences (`/api/settings`, `/api/settings/clear-usage`).
+- Added **Analytics**, **Budgets**, **Notifications**, **Reports**, and **Settings** views in the dashboard.
+- Added Phase 7 backend & frontend tests and documentation (`docs/ANALYTICS.md`, `docs/BUDGETS.md`, `docs/NOTIFICATIONS.md`, `docs/EXPORTS.md`, `docs/SETTINGS.md`).
+
 ### Phase 6 — Universal Capture & Developer Tool Integrations
 - Added official Python SDK (`sdk/tokentrack_sdk`) with single-event and batch submission, project resolution, idempotency, and bounded retries.
 - Added `tokentrack` CLI (`status`, `usage`, `providers`, `agents`, `projects`, `sessions`, `doctor`, `import`) with `--json` output and safe diagnostics.

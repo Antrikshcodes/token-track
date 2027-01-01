@@ -64,3 +64,11 @@ Run `npm run lint`, `npm run build`, and `npm test` in `frontend/`. Run `pytest`
 - `GET /api/integrations` — central universal capture integration registry
 - `POST /api/imports/preview`, `POST /api/imports/commit`, `GET /api/imports/history` — JSON/JSONL/CSV import pipeline
 - `POST /v1/chat/completions`, `GET /v1/models` — OpenAI-compatible local proxy (see [PROXY.md](PROXY.md))
+
+## Phase 7 Analytics, Budgets, Alerts, Exports & Settings
+
+- `GET /api/analytics/advanced` — preset/custom date range analytics, growth comparisons, verified vs estimated costs
+- `GET /api/budgets`, `POST /api/budgets`, `PATCH /api/budgets/{id}`, `DELETE /api/budgets/{id}`
+- `GET /api/notifications`, `POST /api/notifications/evaluate`, `PATCH /api/notifications/{id}`
+- `GET /api/exports/{dataset}?format=csv|json`
+- `GET /api/settings`, `PATCH /api/settings`, `POST /api/settings/clear-usage`
