@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from decimal import Decimal
 
-from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, JSON, Numeric, String, UniqueConstraint
+from sqlalchemy import BigInteger, Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, JSON, Numeric, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from tokentrack.database import Base
@@ -41,6 +41,15 @@ class Model(Base):
     model_identifier: Mapped[str] = mapped_column(String(240), nullable=False)
     model_type: Mapped[str] = mapped_column(String(60), nullable=False, default="unknown")
     is_local: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    family: Mapped[str | None] = mapped_column(String(120))
+    parameter_size: Mapped[str | None] = mapped_column(String(60))
+    quantization_level: Mapped[str | None] = mapped_column(String(60))
+    model_format: Mapped[str | None] = mapped_column(String(60))
+    size_bytes: Mapped[int | None] = mapped_column(BigInteger)
+    digest: Mapped[str | None] = mapped_column(String(128))
+    modified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    is_installed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="1")
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
     provider: Mapped[Provider] = relationship(back_populates="models")
     events: Mapped[list[UsageEvent]] = relationship(back_populates="model")
@@ -179,3 +188,19 @@ class CostRate(Base):
     effective_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     provider: Mapped[Provider] = relationship(back_populates="cost_rates")
     model: Mapped[Model | None] = relationship(back_populates="cost_rates")
+
+
+class IntegrationState(Base):
+    __tablename__ = "integration_states"
+    __table_args__ = (UniqueConstraint("provider_name", name="uq_integration_states_provider_name"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    provider_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    endpoint: Mapped[str] = mapped_column(String(240), nullable=False)
+    status: Mapped[str] = mapped_column(String(30), nullable=False, default="disconnected")
+    version: Mapped[str | None] = mapped_column(String(60))
+    installed_model_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    last_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_error: Mapped[str | None] = mapped_column(String(500))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
