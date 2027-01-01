@@ -13,6 +13,13 @@ class Settings(BaseSettings):
     ollama_health_cache_seconds: float = 15.0
     ollama_monitor_enabled: bool = True
     ollama_monitor_interval_seconds: float = 30.0
+    openai_api_key: str | None = None
+    openai_base_url: str | None = None
+    anthropic_api_key: str | None = None
+    anthropic_base_url: str | None = None
+    gemini_api_key: str | None = None
+    gemini_base_url: str | None = None
+    credentials_path: str | None = None
 
     model_config = SettingsConfigDict(env_prefix="TOKENTRACK_", env_file=".env", extra="ignore")
 
