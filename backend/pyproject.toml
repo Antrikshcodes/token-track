@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tokentrack-backend"
-version = "0.1.0"
+version = "1.0.0"
 description = "Local API and data service for TokenTrack"
 requires-python = ">=3.11"
 dependencies = [

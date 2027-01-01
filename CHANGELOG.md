@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased
+## [1.0.0] — MVP Release
+
+### Phase 8 — MVP Stabilization & Launch
+- Hardened CSV exports against formula injection and enforced `0700` permissions on the local credential directory.
+- Enabled SQLite `PRAGMA foreign_keys=ON` and `PRAGMA journal_mode=WAL` in `database.py`.
+- Eliminated N+1 `CostRate` queries in advanced analytics and budget evaluation via `RateLookup`.
+- Added `./scripts/setup.sh` and `./scripts/dev.sh` for one-command local installation and startup.
+- Polished keyboard accessibility and responsive layouts, added `CONTRIBUTING.md`, and updated `docs/INSTALLATION.md` for macOS and Linux.
 
 ### Phase 7 — Advanced Analytics, Budget Management & Product Experience
 - Added `budgets`, `notifications`, and `user_settings` tables in Alembic migration `0004_phase7_budgets_alerts_settings`.
