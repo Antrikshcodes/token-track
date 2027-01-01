@@ -6,7 +6,23 @@ import { loadDashboard, type DashboardData } from "@/lib/api";
 
 vi.mock("@/lib/api", () => ({
   loadDashboard: vi.fn(),
+  loadOllamaStatus: vi.fn().mockResolvedValue({
+    status: "disconnected",
+    endpoint: "http://127.0.0.1:11434",
+    reachable: false,
+    version: null,
+    installed_model_count: 0,
+    last_checked_at: null,
+    last_synced_at: null,
+    last_error: null,
+    collection_scope: "instrumented_local_requests",
+    observation_note: "",
+  }),
+  loadOllamaDashboard: vi.fn(),
+  testOllamaConnection: vi.fn(),
+  syncOllamaModels: vi.fn(),
   formatTokens: (value: number) => new Intl.NumberFormat("en-US").format(value),
+  formatDurationMs: (value: number | null | undefined) => (value == null ? "—" : `${Math.round(value)} ms`),
 }));
 vi.mock("recharts", () => {
   const Empty = () => null;
