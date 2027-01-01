@@ -1,0 +1,68 @@
+import { createElement } from "react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import Home from "./page";
+import { loadDashboard, type DashboardData } from "@/lib/api";
+
+vi.mock("@/lib/api", () => ({
+  loadDashboard: vi.fn(),
+  formatTokens: (value: number) => new Intl.NumberFormat("en-US").format(value),
+}));
+vi.mock("recharts", () => {
+  const Empty = () => null;
+  return { Area: Empty, AreaChart: Empty, CartesianGrid: Empty, Cell: Empty, Pie: Empty, PieChart: Empty, ResponsiveContainer: Empty, Tooltip: Empty, XAxis: Empty, YAxis: Empty };
+});
+
+const overview = { total_tokens: 350, input_tokens: 200, output_tokens: 150, event_count: 2, session_count: 1, inference_duration_ms: 1250, known_token_events: 2, unknown_token_events: 0 };
+const empty: DashboardData = { overview: { total_tokens: 0, input_tokens: 0, output_tokens: 0, event_count: 0, session_count: 0, inference_duration_ms: 0, known_token_events: 0, unknown_token_events: 0 }, providers: [], models: [], daily: [] };
+const populated: DashboardData = {
+  overview,
+  providers: [{ provider_id: 1, provider: "Ollama", total_tokens: 350, event_count: 2, unknown_token_events: 0, share: 1 }],
+  models: [{ model_id: 1, model: "qwen-local", provider: "Ollama", total_tokens: 350, event_count: 2, average_tokens_per_request: 175, unknown_token_events: 0 }],
+  daily: [],
+};
+
+const loadMock = vi.mocked(loadDashboard);
+
+beforeEach(() => { loadMock.mockReset(); });
+afterEach(() => { cleanup(); vi.clearAllMocks(); });
+
+describe("overview dashboard", () => {
+  it("shows a loading state while the local API is pending", () => {
+    loadMock.mockReturnValue(new Promise(() => undefined));
+    render(createElement(Home));
+    expect(screen.getByText("Loading local data")).toBeTruthy();
+  });
+
+  it("shows an honest empty state when the database has no events", async () => {
+    loadMock.mockResolvedValue(empty);
+    render(createElement(Home));
+    expect(await screen.findByText("Your activity will appear here")).toBeTruthy();
+    expect(screen.getByText("No usage recorded")).toBeTruthy();
+    expect(screen.getByText("0 EVENTS")).toBeTruthy();
+  });
+
+  it("renders persisted model and provider analytics", async () => {
+    loadMock.mockResolvedValue(populated);
+    render(createElement(Home));
+    expect(await screen.findByText("qwen-local")).toBeTruthy();
+    expect(screen.getAllByText(/Ollama/)).toHaveLength(2);
+    expect(screen.getByText("2 tracked requests")).toBeTruthy();
+  });
+
+  it("shows a safe API error and retries when requested", async () => {
+    loadMock.mockRejectedValue(new Error("Local service is offline"));
+    render(createElement(Home));
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(loadMock).toHaveBeenCalledTimes(2));
+  });
+
+  it("reloads usage after a date period is selected", async () => {
+    loadMock.mockResolvedValue(empty);
+    render(createElement(Home));
+    await screen.findByText("Your activity will appear here");
+    fireEvent.click(screen.getByRole("button", { name: "30 days" }));
+    await waitFor(() => expect(loadMock).toHaveBeenLastCalledWith("30 days"));
+  });
+});
