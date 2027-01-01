@@ -148,9 +148,16 @@ def generate_export(
     writer = csv.DictWriter(output, fieldnames=fieldnames)
     writer.writeheader()
     for row in rows:
-        flat = {
-            k: json.dumps(v, default=str) if isinstance(v, (dict, list)) else (v.isoformat() if isinstance(v, datetime) else v)
-            for k, v in row.items()
-        }
+        flat = {}
+        for k, v in row.items():
+            if isinstance(v, (dict, list)):
+                cell = json.dumps(v, default=str)
+            elif isinstance(v, datetime):
+                cell = v.isoformat()
+            else:
+                cell = v
+            if isinstance(cell, str) and cell and cell[0] in ("=", "+", "-", "@", "\t", "\r"):
+                cell = "'" + cell
+            flat[k] = cell
         writer.writerow(flat)
     return output.getvalue(), "text/csv"

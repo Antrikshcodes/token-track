@@ -65,6 +65,10 @@ class CredentialManager:
 
     def _write_store(self, data: dict[str, dict[str, str]]) -> None:
         self.store_path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            os.chmod(self.store_path.parent, 0o700)
+        except OSError:
+            pass
         self.store_path.write_text(json.dumps(data, indent=2), encoding="utf-8")
         try:
             os.chmod(self.store_path, 0o600)
